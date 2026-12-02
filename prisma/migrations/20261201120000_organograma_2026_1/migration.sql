@@ -22,11 +22,15 @@ FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM "posicao" p WHERE p.area_id = v.area_id AND lower(trim(p.nome)) = lower(v.nome))
 ON CONFLICT ("id") DO NOTHING;
 
--- Separado: a liderança (Gerência Financeira) tem de existir antes.
+-- Separado: as lideranças (Gerência Financeira, Gerência de Contratos) têm de existir antes.
 INSERT INTO "posicao" ("id", "nome", "area_id", "cargo_id", "lideranca_id")
-SELECT 'pos_an_financeiro', 'Analista Financeiro', 'org_admfin', 'cargo_analista',
+SELECT v.id, v.nome, 'org_admfin', 'cargo_analista',
        (SELECT p.id FROM "posicao" p
-         WHERE p.area_id = 'org_admfin' AND lower(trim(p.nome)) = lower('Gerência Financeira')
+         WHERE p.area_id = 'org_admfin' AND lower(trim(p.nome)) = lower(v.lider_nome)
          ORDER BY p.ativo DESC, p.id LIMIT 1)
-WHERE NOT EXISTS (SELECT 1 FROM "posicao" p WHERE p.area_id = 'org_admfin' AND lower(trim(p.nome)) = lower('Analista Financeiro'))
+FROM (VALUES
+  ('pos_an_financeiro', 'Analista Financeiro',    'Gerência Financeira'),
+  ('pos_an_contratos',  'Analista de Contratos',  'Gerência de Contratos')
+) AS v(id, nome, lider_nome)
+WHERE NOT EXISTS (SELECT 1 FROM "posicao" p WHERE p.area_id = 'org_admfin' AND lower(trim(p.nome)) = lower(v.nome))
 ON CONFLICT ("id") DO NOTHING;
