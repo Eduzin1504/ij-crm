@@ -103,13 +103,13 @@ enum TipoTimeline {
   MENSAGEM_WHATSAPP
   IMPORT
   VINCULO_PROJETO
-  EXCLUSAO     // card foi para a lixeira (GAB-36)
-  RESTAURACAO  // card voltou da lixeira (GAB-36)
-  PRAZO        // prazo do card criado/concluído (GAB-51); payload.evento = "criado" | "concluido"
-  ANEXO        // GAB-84: payload.evento = "adicionado" | "excluido" | "restaurado" | "apagado"; payload.anexoId, payload.nome
-  PROPOSTA     // GAB-86: proposta do Projeto; payload.evento = "criada" | "versao_salva" (+ numero, nota). A caneta (GAB-87) acrescenta eventos.
-  HANDOFF      // GAB-93: payload.evento = "gp_designado" | "item_marcado" | "item_desmarcado" | "resumo_salvo" | "contrato_definido"
-  EXECUCAO     // GAB-95: payload.evento = "cronograma_copiado" | "entrega_adicionada" | "entrega_feita" | "entrega_desmarcada" | "data_ajustada" | "checkin"
+  EXCLUSAO // card foi para a lixeira (GAB-36)
+  RESTAURACAO // card voltou da lixeira (GAB-36)
+  PRAZO // prazo do card criado/concluído (GAB-51); payload.evento = "criado" | "concluido"
+  ANEXO // GAB-84: payload.evento = "adicionado" | "excluido" | "restaurado" | "apagado"; payload.anexoId, payload.nome
+  PROPOSTA // GAB-86: proposta do Projeto; payload.evento = "criada" | "versao_salva" (+ numero, nota). A caneta (GAB-87) acrescenta eventos.
+  HANDOFF // GAB-93: payload.evento = "gp_designado" | "item_marcado" | "item_desmarcado" | "resumo_salvo" | "contrato_definido"
+  EXECUCAO // GAB-95: payload.evento = "cronograma_copiado" | "entrega_adicionada" | "entrega_feita" | "entrega_desmarcada" | "data_ajustada" | "checkin"
 }
 
 // GAB-84: tipo do anexo, detectado pelos BYTES no servidor (src/lib/anexos/tipos.ts).
@@ -134,15 +134,15 @@ enum Sentimento {
 /// GAB-86: status da proposta (spec fase 2 §4.3). A caneta/pingue-pongue (GAB-87) move
 /// entre RASCUNHO → EM_ANALISE ⇄ EM_AJUSTE → PRONTA_PARA_ENVIO (ou INVIAVEL); o resto é do envio (GAB-89).
 enum StatusProposta {
-  RASCUNHO          // com vendas, antes de ir a projetos
-  EM_ANALISE        // caneta com projetos
-  EM_AJUSTE         // voltou para vendas
+  RASCUNHO // com vendas, antes de ir a projetos
+  EM_ANALISE // caneta com projetos
+  EM_AJUSTE // voltou para vendas
   PRONTA_PARA_ENVIO // consenso
   ENVIADA
   ACEITA
   RECUSADA
   REVISAO_PEDIDA
-  INVIAVEL          // GAB-87: projetos marcou inviável (com motivo); o Projeto foi para Perdido
+  INVIAVEL // GAB-87: projetos marcou inviável (com motivo); o Projeto foi para Perdido
 }
 
 enum StatusMensagem {
@@ -176,65 +176,65 @@ enum PrioridadeTarefa {
 }
 
 model Usuario {
-  id                String    @id @default(cuid())
-  nome              String
-  email             String    @unique
-  senhaHash         String?   @map("senha_hash") // null = ainda sem senha (convite pendente)
-  papel             Papel     @default(VENDEDOR)
+  id                   String       @id @default(cuid())
+  nome                 String
+  email                String       @unique
+  senhaHash            String?      @map("senha_hash") // null = ainda sem senha (convite pendente)
+  papel                Papel        @default(VENDEDOR)
   // GAB-82: lado e cargos. Coerência com o papel garantida em src/lib/auth/areas.ts
   // (VENDEDOR → VENDAS, PROJETOS → PROJETOS, VISUALIZADOR → nenhum).
-  area              Area?
-  cargos            Cargo[]   @default([])
+  area                 Area?
+  cargos               Cargo[]      @default([])
   // GAB-97: área de entrada de ADMIN, GESTOR sem área e VISUALIZADOR (null = Geral). Não dá lado.
-  areaEntrada       AreaEntrada? @map("area_entrada")
-  telefoneWhatsapp  String?   @unique @map("telefone_whatsapp")
-  whatsappLid       String?   @unique @map("whatsapp_lid")
-  ativo             Boolean   @default(true)
-  conviteTokenHash  String?   @unique @map("convite_token_hash") // sha256 do token; nunca o token em claro
-  conviteExpiraEm   DateTime? @map("convite_expira_em")
+  areaEntrada          AreaEntrada? @map("area_entrada")
+  telefoneWhatsapp     String?      @unique @map("telefone_whatsapp")
+  whatsappLid          String?      @unique @map("whatsapp_lid")
+  ativo                Boolean      @default(true)
+  conviteTokenHash     String?      @unique @map("convite_token_hash") // sha256 do token; nunca o token em claro
+  conviteExpiraEm      DateTime?    @map("convite_expira_em")
   // Esqueci a senha (GAB-43): pedido visível ao gestor; link gerado por ele (só o hash, 1 h, uso único).
-  redefinicaoPedidaEm   DateTime? @map("redefinicao_pedida_em")
-  redefinicaoTokenHash  String?   @unique @map("redefinicao_token_hash")
-  redefinicaoExpiraEm   DateTime? @map("redefinicao_expira_em")
+  redefinicaoPedidaEm  DateTime?    @map("redefinicao_pedida_em")
+  redefinicaoTokenHash String?      @unique @map("redefinicao_token_hash")
+  redefinicaoExpiraEm  DateTime?    @map("redefinicao_expira_em")
   // Entrar com Google: `sub` (id estável da conta Google) gravado no 1º login e exigido depois.
   // Trocar o email do usuário limpa (src/lib/auth/conta.ts).
-  googleSub         String?   @unique @map("google_sub")
+  googleSub            String?      @unique @map("google_sub")
   // "Desligar Google" na Gestão. Com valor, o próximo vínculo não apaga o convite (src/lib/auth/google-login.ts).
-  googleDesligadoEm DateTime? @map("google_desligado_em")
+  googleDesligadoEm    DateTime?    @map("google_desligado_em")
   // Preferências de visualização do próprio usuário (JSON versionado; ver src/lib/preferencias).
-  preferencias      Json?
-  criadoEm          DateTime  @default(now()) @map("criado_em")
-  atualizadoEm      DateTime  @updatedAt @map("atualizado_em")
+  preferencias         Json?
+  criadoEm             DateTime     @default(now()) @map("criado_em")
+  atualizadoEm         DateTime     @updatedAt @map("atualizado_em")
 
-  projetos     Projeto[]   @relation("responsavel")
+  projetos              Projeto[]            @relation("responsavel")
   /// GAB-81: Projetos que esta pessoa ganhou (vendedor no momento do ganho).
-  vendas            Projeto[]   @relation("vendedor")
-  transicoes        TransicaoFase[]
-  timeline          Timeline[]
-  mensagensBrutas   MensagemBruta[]
-  mensagensResolvidas MensagemBruta[] @relation("resolvidaPor")
-  sessoes           Sessao[]
-  importPrevias     ImportPrevia[]
-  foto              UsuarioFoto?
-  configuracoes     Configuracao[]
-  oauthCodigos      OauthCodigo[]
-  mcpConexoes       McpConexao[]
-  resumosJanela     ResumoJanela[]
-  propostasCriadas  Proposta[]       @relation("propostaCriadaPor")
-  propostasRascunho Proposta[]       @relation("propostaRascunhoPor")
-  propostasCaneta   Proposta[]       @relation("propostaCaneta")
-  periodosCaneta    PropostaCaneta[]
-  versoesProposta   PropostaVersao[]
-  prazos            Prazo[]          @relation("prazoResponsavel")
-  prazosCriados     Prazo[]          @relation("prazoCriadoPor")
-  prazosFeitos      Prazo[]          @relation("prazoFeitoPor")
-  anexos            Anexo[]          @relation("anexoAutor")
-  anexosExcluidos   Anexo[]          @relation("anexoExcluidoPor")
-  avisos            Aviso[]
-  handoffsComoGp    ProjetoHandoff[] @relation("handoffGp")
-  handoffsResumo    ProjetoHandoff[] @relation("handoffResumoPor")
-  ajustesDeEntrega  EntregaAjuste[]
-  checkins          ProjetoCheckin[]
+  vendas                Projeto[]            @relation("vendedor")
+  transicoes            TransicaoFase[]
+  timeline              Timeline[]
+  mensagensBrutas       MensagemBruta[]
+  mensagensResolvidas   MensagemBruta[]      @relation("resolvidaPor")
+  sessoes               Sessao[]
+  importPrevias         ImportPrevia[]
+  foto                  UsuarioFoto?
+  configuracoes         Configuracao[]
+  oauthCodigos          OauthCodigo[]
+  mcpConexoes           McpConexao[]
+  resumosJanela         ResumoJanela[]
+  propostasCriadas      Proposta[]           @relation("propostaCriadaPor")
+  propostasRascunho     Proposta[]           @relation("propostaRascunhoPor")
+  propostasCaneta       Proposta[]           @relation("propostaCaneta")
+  periodosCaneta        PropostaCaneta[]
+  versoesProposta       PropostaVersao[]
+  prazos                Prazo[]              @relation("prazoResponsavel")
+  prazosCriados         Prazo[]              @relation("prazoCriadoPor")
+  prazosFeitos          Prazo[]              @relation("prazoFeitoPor")
+  anexos                Anexo[]              @relation("anexoAutor")
+  anexosExcluidos       Anexo[]              @relation("anexoExcluidoPor")
+  avisos                Aviso[]
+  handoffsComoGp        ProjetoHandoff[]     @relation("handoffGp")
+  handoffsResumo        ProjetoHandoff[]     @relation("handoffResumoPor")
+  ajustesDeEntrega      EntregaAjuste[]
+  checkins              ProjetoCheckin[]
   comentariosProposta   PropostaComentario[] @relation("comentarioAutor")
   comentariosResolvidos PropostaComentario[] @relation("comentarioResolvidoPor")
   tarefasResponsavel    Tarefa[]             @relation("tarefaResponsavel")
@@ -246,6 +246,13 @@ model Usuario {
   eventosCriados        EventoAgenda[]
   ausenciasRegistradas  Ausencia[]
   sugestoesAplicadas    PropostaComentario[] @relation("comentarioSugestaoAplicadaPor")
+  lancamentosCriados    Lancamento[]         @relation("lancamentoCriadoPor")
+  recorrenciasResp      Recorrencia[]        @relation("recorrenciaResponsavel")
+  contratosCaneta       Contrato[]           @relation("contratoCaneta")
+  contratosCriados      Contrato[]           @relation("contratoCriadoPor")
+  versoesContrato       ContratoVersao[]
+  revisoesPedidas       ContratoRevisao[]    @relation("revisaoPedidaPor")
+  revisoesRespondidas   ContratoRevisao[]    @relation("revisaoRespondidaPor")
 
   @@map("usuario")
 }
@@ -258,22 +265,22 @@ model UsuarioFoto {
   mime         String
   atualizadoEm DateTime @default(now()) @map("atualizado_em")
 
-  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@map("usuario_foto")
 }
 
 // Sessão no banco (não JWT): desativar usuário derruba o acesso na hora.
 model Sessao {
-  id        String   @id // random 32 bytes hex — é o valor do cookie
-  usuarioId String   @map("usuario_id")
-  expiraEm  DateTime @map("expira_em")
-  criadoEm  DateTime @default(now()) @map("criado_em")
+  id          String   @id // random 32 bytes hex — é o valor do cookie
+  usuarioId   String   @map("usuario_id")
+  expiraEm    DateTime @map("expira_em")
+  criadoEm    DateTime @default(now()) @map("criado_em")
   // GAB-43: sessões ativas. Último uso é gravado no máximo a cada N minutos (sessao.ts).
   userAgent   String?  @map("user_agent")
   ultimoUsoEm DateTime @default(now()) @map("ultimo_uso_em")
 
-  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
   @@index([expiraEm])
@@ -286,10 +293,10 @@ model Sessao {
 
 /// Cliente OAuth registrado por Dynamic Client Registration (claude.ai, Claude Code…). Público: sem segredo.
 model OauthCliente {
-  id           String   @id // client_id: aleatório, público
+  id           String    @id // client_id: aleatório, público
   nome         String // client_name do registro, mostrado na autorização e no perfil
-  redirectUris String[] @map("redirect_uris")
-  criadoEm     DateTime @default(now()) @map("criado_em")
+  redirectUris String[]  @map("redirect_uris")
+  criadoEm     DateTime  @default(now()) @map("criado_em")
   /// 1ª troca de código por token. Nunca conectou e tem mais de 7 dias → a limpeza apaga.
   conectouEm   DateTime? @map("conectou_em")
 
@@ -320,18 +327,18 @@ model OauthCodigo {
 
 /// Uma conexão MCP ativa (o que o perfil lista e revoga). O refresh gira a cada uso: os dois hashes são trocados.
 model McpConexao {
-  id              String   @id @default(cuid())
-  usuarioId       String   @map("usuario_id")
-  clienteId       String   @map("cliente_id")
-  escopo          String
-  acessoHash      String   @unique @map("acesso_hash")
-  acessoExpiraEm  DateTime @map("acesso_expira_em")
-  refreshHash     String   @unique @map("refresh_hash")
-  refreshExpiraEm DateTime @map("refresh_expira_em")
+  id                  String   @id @default(cuid())
+  usuarioId           String   @map("usuario_id")
+  clienteId           String   @map("cliente_id")
+  escopo              String
+  acessoHash          String   @unique @map("acesso_hash")
+  acessoExpiraEm      DateTime @map("acesso_expira_em")
+  refreshHash         String   @unique @map("refresh_hash")
+  refreshExpiraEm     DateTime @map("refresh_expira_em")
   /// Refresh já girado: se aparecer de novo, foi roubado/replay → a conexão é apagada.
-  refreshAnteriorHash String? @unique @map("refresh_anterior_hash")
-  criadoEm        DateTime @default(now()) @map("criado_em")
-  ultimoUsoEm     DateTime @default(now()) @map("ultimo_uso_em")
+  refreshAnteriorHash String?  @unique @map("refresh_anterior_hash")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  ultimoUsoEm         DateTime @default(now()) @map("ultimo_uso_em")
 
   usuario Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   cliente OauthCliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
@@ -344,23 +351,23 @@ model McpConexao {
 // ---------------------------------------------------------------- empresas / contatos
 
 model Empresa {
-  id            String    @id @default(cuid())
-  nome          String
-  cnpj          String?   @unique
-  dominioEmail  String?   @map("dominio_email")
-  cidade        String?
-  estado        String?
-  site          String?
-  observacoes   String?
-  mergedIntoId  String?   @map("merged_into_id")
-  deletadoEm    DateTime? @map("deletado_em")
-  criadoEm      DateTime  @default(now()) @map("criado_em")
-  atualizadoEm  DateTime  @updatedAt @map("atualizado_em")
+  id           String    @id @default(cuid())
+  nome         String
+  cnpj         String?   @unique
+  dominioEmail String?   @map("dominio_email")
+  cidade       String?
+  estado       String?
+  site         String?
+  observacoes  String?
+  mergedIntoId String?   @map("merged_into_id")
+  deletadoEm   DateTime? @map("deletado_em")
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
 
-  mergedInto    Empresa?  @relation("empresaMerge", fields: [mergedIntoId], references: [id])
-  mergedFrom    Empresa[] @relation("empresaMerge")
-  contatos      Contato[]
-  projetos Projeto[]
+  mergedInto Empresa?  @relation("empresaMerge", fields: [mergedIntoId], references: [id])
+  mergedFrom Empresa[] @relation("empresaMerge")
+  contatos   Contato[]
+  projetos   Projeto[]
 
   @@index([nome])
   @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "empresa_nome_trgm_idx")
@@ -370,21 +377,21 @@ model Empresa {
 }
 
 model Contato {
-  id            String    @id @default(cuid())
-  nome          String
-  empresaId     String?   @map("empresa_id")
-  cargo         String?
-  observacoes   String?
-  mergedIntoId  String?   @map("merged_into_id")
-  deletadoEm    DateTime? @map("deletado_em")
-  criadoEm      DateTime  @default(now()) @map("criado_em")
-  atualizadoEm  DateTime  @updatedAt @map("atualizado_em")
+  id           String    @id @default(cuid())
+  nome         String
+  empresaId    String?   @map("empresa_id")
+  cargo        String?
+  observacoes  String?
+  mergedIntoId String?   @map("merged_into_id")
+  deletadoEm   DateTime? @map("deletado_em")
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
 
-  empresa       Empresa?  @relation(fields: [empresaId], references: [id])
-  mergedInto    Contato?  @relation("contatoMerge", fields: [mergedIntoId], references: [id])
-  mergedFrom    Contato[] @relation("contatoMerge")
-  pontos        ContatoPonto[]
-  projetos Projeto[]
+  empresa    Empresa?       @relation(fields: [empresaId], references: [id])
+  mergedInto Contato?       @relation("contatoMerge", fields: [mergedIntoId], references: [id])
+  mergedFrom Contato[]      @relation("contatoMerge")
+  pontos     ContatoPonto[]
+  projetos   Projeto[]
 
   @@index([nome])
   @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "contato_nome_trgm_idx")
@@ -401,7 +408,7 @@ model ContatoPonto {
   valorOriginal    String           @map("valor_original")
   criadoEm         DateTime         @default(now()) @map("criado_em")
 
-  contato          Contato          @relation(fields: [contatoId], references: [id], onDelete: Cascade)
+  contato Contato @relation(fields: [contatoId], references: [id], onDelete: Cascade)
 
   @@unique([tipo, valorNormalizado])
   @@index([contatoId])
@@ -411,40 +418,40 @@ model ContatoPonto {
 // ---------------------------------------------------------------- pipeline / fases
 
 model Pipeline {
-  id     String @id @default(cuid())
-  chave  String @unique
-  nome   String
-  ordem  Int    @default(0)
+  id    String @id @default(cuid())
+  chave String @unique
+  nome  String
+  ordem Int    @default(0)
 
-  fases         Fase[]
+  fases    Fase[]
   projetos Projeto[]
 
   @@map("pipeline")
 }
 
 model Fase {
-  id                String        @id @default(cuid())
-  pipelineId        String        @map("pipeline_id")
-  chave             String
-  nome              String
-  ordem             Int
-  isTerminal        Boolean       @default(false) @map("is_terminal")
-  tipoTerminal      TipoTerminal? @map("tipo_terminal")
-  cor               String?
-  limiteDiasAlerta  Int?          @map("limite_dias_alerta")
+  id               String        @id @default(cuid())
+  pipelineId       String        @map("pipeline_id")
+  chave            String
+  nome             String
+  ordem            Int
+  isTerminal       Boolean       @default(false) @map("is_terminal")
+  tipoTerminal     TipoTerminal? @map("tipo_terminal")
+  cor              String?
+  limiteDiasAlerta Int?          @map("limite_dias_alerta")
   /// GAB-81: marco fixo do ciclo (null = subfase). Marco não é apagado, arquivado,
   /// reordenado fora da ordem canônica nem muda de tipo terminal.
-  marco             Marco?        @unique
+  marco            Marco?        @unique
   // Fase com histórico (transicao_fase.de_fase_id é RESTRICT) não pode ser
   // apagada: é arquivada. Some do Kanban e da criação de cards, mantém o histórico.
-  arquivadaEm       DateTime?     @map("arquivada_em")
-  criadoEm          DateTime      @default(now()) @map("criado_em")
-  atualizadoEm      DateTime      @updatedAt @map("atualizado_em")
+  arquivadaEm      DateTime?     @map("arquivada_em")
+  criadoEm         DateTime      @default(now()) @map("criado_em")
+  atualizadoEm     DateTime      @updatedAt @map("atualizado_em")
 
-  pipeline          Pipeline      @relation(fields: [pipelineId], references: [id])
-  projetos     Projeto[]
-  transicoesDe      TransicaoFase[] @relation("transicaoDe")
-  transicoesPara    TransicaoFase[] @relation("transicaoPara")
+  pipeline       Pipeline        @relation(fields: [pipelineId], references: [id])
+  projetos       Projeto[]
+  transicoesDe   TransicaoFase[] @relation("transicaoDe")
+  transicoesPara TransicaoFase[] @relation("transicaoPara")
 
   @@unique([pipelineId, chave])
   @@index([pipelineId, ordem])
@@ -454,83 +461,86 @@ model Fase {
 // ---------------------------------------------------------------- projetos
 
 model Projeto {
-  id                    String     @id @default(cuid())
-  pipelineId            String     @map("pipeline_id")
-  faseId                String     @map("fase_id")
-  titulo                String
-  empresaId             String?    @map("empresa_id")
-  contatoId             String?    @map("contato_id")
-  responsavelId         String     @map("responsavel_id")
-  origem                Origem?
-  dor                   String?
+  id                  String    @id @default(cuid())
+  pipelineId          String    @map("pipeline_id")
+  faseId              String    @map("fase_id")
+  titulo              String
+  empresaId           String?   @map("empresa_id")
+  contatoId           String?   @map("contato_id")
+  responsavelId       String    @map("responsavel_id")
+  origem              Origem?
+  dor                 String?
   /// Texto livre do card (até 5000 caracteres, validado em `campos.ts`). Exibido como texto puro.
-  descricao             String?
-  orcamentoPrevisto     Decimal?   @map("orcamento_previsto") @db.Decimal(14, 2)
-  propostaUrl           String?    @map("proposta_url")
-  cidade                String?
-  estado                String?
-  valorFechado          Decimal?   @map("valor_fechado") @db.Decimal(14, 2)
-  dataGanho             DateTime?  @map("data_ganho")
-  motivoPerda           String?    @map("motivo_perda")
-  proximaAcao           String?    @map("proxima_acao")
-  proximaAcaoEm         DateTime?  @map("proxima_acao_em")
-  revisar               Boolean    @default(false)
+  descricao           String?
+  orcamentoPrevisto   Decimal?  @map("orcamento_previsto") @db.Decimal(14, 2)
+  propostaUrl         String?   @map("proposta_url")
+  cidade              String?
+  estado              String?
+  valorFechado        Decimal?  @map("valor_fechado") @db.Decimal(14, 2)
+  dataGanho           DateTime? @map("data_ganho")
+  motivoPerda         String?   @map("motivo_perda")
+  proximaAcao         String?   @map("proxima_acao")
+  proximaAcaoEm       DateTime? @map("proxima_acao_em")
+  revisar             Boolean   @default(false)
   /// GAB-89: card que já existia no deploy da trava (marcado pela migration 20261101200000)
   /// ou veio do import do Pipefy: livre da trava de Montando contrato (proposta aceita).
-  isentoTravaContrato   Boolean    @default(false) @map("isento_trava_contrato")
+  isentoTravaContrato Boolean   @default(false) @map("isento_trava_contrato")
   /// GAB-93: card que já estava no quadro Projetos no deploy (migration 20261104150000) ou veio do
   /// import do Pipefy: livre da trava de Execução (checklist + resumo de handoff).
-  isentoTravaHandoff    Boolean    @default(false) @map("isento_trava_handoff")
+  isentoTravaHandoff  Boolean   @default(false) @map("isento_trava_handoff")
   /// GAB-95: última entrada em Execução (ou além). Conta para o lembrete de check-in. Null = nunca entrou
   /// depois do deploy: card já em Execução naquela hora só é cobrado depois de ter entrega ou check-in.
-  execucaoDesde         DateTime?  @map("execucao_desde")
-  faseDesde             DateTime   @default(now()) @map("fase_desde")
-  criadoVia             CriadoVia  @map("criado_via")
+  execucaoDesde       DateTime? @map("execucao_desde")
+  faseDesde           DateTime  @default(now()) @map("fase_desde")
+  criadoVia           CriadoVia @map("criado_via")
   // v1 (GAB-32): card de projetos gerado pelo ganho desta venda. GAB-81: o ganho não cria mais
   // card; só cards absorvidos pela migração ainda têm este campo. Coluna fica até a limpeza.
-  vendaOrigemId         String?    @unique @map("origem_oportunidade_id")
-  reabertaDeId          String?    @map("reaberta_de_id")
-  pipefyId              String?    @unique @map("pipefy_id")
-  deletadoEm            DateTime?  @map("deletado_em")
+  vendaOrigemId       String?   @unique @map("origem_oportunidade_id")
+  reabertaDeId        String?   @map("reaberta_de_id")
+  pipefyId            String?   @unique @map("pipefy_id")
+  deletadoEm          DateTime? @map("deletado_em")
   /// GAB-81: card de projetos da v1 que a migração do ciclo único uniu à venda de
   /// origem (Timeline/TransicaoFase/prazos foram para ela). Fica soft-deletado e
   /// fora da lixeira, só como registro, até o ticket de limpeza.
-  absorvidoPorId        String?    @map("absorvido_por_id")
+  absorvidoPorId      String?   @map("absorvido_por_id")
   /// GAB-81: responsável no momento do GANHO (o card segue para Projetos e pode
   /// mudar de responsável). O ranking credita o ganho a ele; a perda vai para o
   /// responsável atual (`responsavel_id`).
-  vendedorId            String?    @map("vendedor_id")
-  criadoEm              DateTime   @default(now()) @map("criado_em")
-  atualizadoEm          DateTime   @updatedAt @map("atualizado_em")
+  vendedorId          String?   @map("vendedor_id")
+  criadoEm            DateTime  @default(now()) @map("criado_em")
+  atualizadoEm        DateTime  @updatedAt @map("atualizado_em")
 
-  pipeline              Pipeline   @relation(fields: [pipelineId], references: [id])
-  fase                  Fase       @relation(fields: [faseId], references: [id])
-  empresa               Empresa?   @relation(fields: [empresaId], references: [id])
-  contato               Contato?   @relation(fields: [contatoId], references: [id])
-  responsavel           Usuario    @relation("responsavel", fields: [responsavelId], references: [id])
-  vendedor              Usuario?  @relation("vendedor", fields: [vendedorId], references: [id], onDelete: SetNull)
-  vendaOrigem           Projeto?  @relation("vendaParaCardProjetos", fields: [vendaOrigemId], references: [id])
+  pipeline          Pipeline          @relation(fields: [pipelineId], references: [id])
+  fase              Fase              @relation(fields: [faseId], references: [id])
+  empresa           Empresa?          @relation(fields: [empresaId], references: [id])
+  contato           Contato?          @relation(fields: [contatoId], references: [id])
+  responsavel       Usuario           @relation("responsavel", fields: [responsavelId], references: [id])
+  vendedor          Usuario?          @relation("vendedor", fields: [vendedorId], references: [id], onDelete: SetNull)
+  vendaOrigem       Projeto?          @relation("vendaParaCardProjetos", fields: [vendaOrigemId], references: [id])
   // Card de projetos da v1 gerado pelo ganho desta venda (hoje: só a casca absorvida, GAB-81).
-  cardProjetos          Projeto?  @relation("vendaParaCardProjetos")
+  cardProjetos      Projeto?          @relation("vendaParaCardProjetos")
   // SET NULL explícito: card reaberto é histórico e sobrevive à deleção definitiva da origem (GAB-36).
-  reabertaDe            Projeto?  @relation("reabertura", fields: [reabertaDeId], references: [id], onDelete: SetNull)
-  reaberturas           Projeto[] @relation("reabertura")
+  reabertaDe        Projeto?          @relation("reabertura", fields: [reabertaDeId], references: [id], onDelete: SetNull)
+  reaberturas       Projeto[]         @relation("reabertura")
   // Apagar de vez o Projeto leva junto a casca absorvida (não tem mais histórico próprio).
-  absorvidoPor          Projeto?  @relation("absorcao", fields: [absorvidoPorId], references: [id], onDelete: Cascade)
-  absorvidos            Projeto[] @relation("absorcao")
-  transicoes            TransicaoFase[]
-  timeline              Timeline[]
-  mensagensEnviadas     MensagemEnviada[]
-  prazos                Prazo[]
-  avisos                Aviso[]
-  anexos                Anexo[]
-  proposta              Proposta?
-  handoff               ProjetoHandoff?
-  entregas              ProjetoEntrega[]
-  checkins              ProjetoCheckin[]
-  lembretesCheckin      LembreteCheckin[]
-  tarefas               Tarefa[]
-  equipe                ProjetoMembro[]
+  absorvidoPor      Projeto?          @relation("absorcao", fields: [absorvidoPorId], references: [id], onDelete: Cascade)
+  absorvidos        Projeto[]         @relation("absorcao")
+  transicoes        TransicaoFase[]
+  timeline          Timeline[]
+  mensagensEnviadas MensagemEnviada[]
+  prazos            Prazo[]
+  avisos            Aviso[]
+  anexos            Anexo[]
+  proposta          Proposta?
+  handoff           ProjetoHandoff?
+  entregas          ProjetoEntrega[]
+  checkins          ProjetoCheckin[]
+  lembretesCheckin  LembreteCheckin[]
+  tarefas           Tarefa[]
+  equipe            ProjetoMembro[]
+  lancamentos       Lancamento[]
+  parcelas          Parcela[]
+  contrato          Contrato?
 
   @@index([pipelineId, faseId])
   @@index([responsavelId])
@@ -546,18 +556,18 @@ model Projeto {
 // TransicaoFase e Timeline são append-only. onDelete: Cascade existe SÓ para a
 // "deleção definitiva" (admin, GAB-36); soft-delete nunca toca nestas tabelas.
 model TransicaoFase {
-  id             String          @id @default(cuid())
-  projetoId      String          @map("oportunidade_id")
-  deFaseId       String?         @map("de_fase_id")
-  paraFaseId     String          @map("para_fase_id")
-  usuarioId      String?         @map("usuario_id")
-  origem         OrigemTransicao
-  em             DateTime        @default(now())
+  id         String          @id @default(cuid())
+  projetoId  String          @map("oportunidade_id")
+  deFaseId   String?         @map("de_fase_id")
+  paraFaseId String          @map("para_fase_id")
+  usuarioId  String?         @map("usuario_id")
+  origem     OrigemTransicao
+  em         DateTime        @default(now())
 
-  projeto        Projeto    @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  deFase         Fase?           @relation("transicaoDe", fields: [deFaseId], references: [id], onDelete: Restrict)
-  paraFase       Fase            @relation("transicaoPara", fields: [paraFaseId], references: [id])
-  usuario        Usuario?        @relation(fields: [usuarioId], references: [id])
+  projeto  Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  deFase   Fase?    @relation("transicaoDe", fields: [deFaseId], references: [id], onDelete: Restrict)
+  paraFase Fase     @relation("transicaoPara", fields: [paraFaseId], references: [id])
+  usuario  Usuario? @relation(fields: [usuarioId], references: [id])
 
   @@index([projetoId, em])
   @@index([usuarioId])
@@ -566,25 +576,25 @@ model TransicaoFase {
 }
 
 model Timeline {
-  id              String        @id @default(cuid())
-  projetoId       String        @map("oportunidade_id")
+  id              String       @id @default(cuid())
+  projetoId       String       @map("oportunidade_id")
   tipo            TipoTimeline
-  payload         Json          @default("{}")
-  usuarioId       String?       @map("usuario_id")
-  mensagemBrutaId String?       @map("mensagem_bruta_id")
-  em              DateTime      @default(now())
+  payload         Json         @default("{}")
+  usuarioId       String?      @map("usuario_id")
+  mensagemBrutaId String?      @map("mensagem_bruta_id")
+  em              DateTime     @default(now())
   /// GAB-83: ação feita pelo conector MCP (o Claude da pessoa), em nome de `usuario`.
-  viaMcp          Boolean       @default(false) @map("via_mcp")
+  viaMcp          Boolean      @default(false) @map("via_mcp")
   /// GAB-85: nota de 1 a 5 que o vendedor deu ao contato (NOTA da tela/MCP; opcional).
   /// CHECK 1..5 na migration 20261101140000_nota_sentimento.
-  nota            Int?          @db.SmallInt
+  nota            Int?         @db.SmallInt
   /// GAB-85: sentimento do lead lido pela LLM (MENSAGEM_WHATSAPP). Coluna própria, fora do
   /// `payload`: a purga de 90 dias do JSON da LLM (retencao.ts) não apaga o dado do painel.
   sentimento      Sentimento?
 
-  projeto         Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  usuario         Usuario?      @relation(fields: [usuarioId], references: [id])
-  mensagemBruta   MensagemBruta? @relation(fields: [mensagemBrutaId], references: [id])
+  projeto       Projeto        @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  usuario       Usuario?       @relation(fields: [usuarioId], references: [id])
+  mensagemBruta MensagemBruta? @relation(fields: [mensagemBrutaId], references: [id])
 
   @@index([projetoId, em])
   @@index([mensagemBrutaId])
@@ -597,7 +607,7 @@ model Timeline {
 model InboxEvento {
   eventoId   String   @id @map("evento_id")
   recebidoEm DateTime @default(now()) @map("recebido_em")
-  status     String   // PROCESSADO | FALHA — setado explicitamente pelo ingest, nunca por default
+  status     String // PROCESSADO | FALHA — setado explicitamente pelo ingest, nunca por default
 
   @@map("inbox_evento")
 }
@@ -629,9 +639,9 @@ model MensagemBruta {
   criadoEm            DateTime       @default(now()) @map("criado_em")
   atualizadoEm        DateTime       @updatedAt @map("atualizado_em")
 
-  remetenteUsuario    Usuario?       @relation(fields: [remetenteUsuarioId], references: [id])
-  resolvidaPor        Usuario?       @relation("resolvidaPor", fields: [resolvidaPorId], references: [id], onDelete: SetNull)
-  timeline            Timeline[]
+  remetenteUsuario Usuario?   @relation(fields: [remetenteUsuarioId], references: [id])
+  resolvidaPor     Usuario?   @relation("resolvidaPor", fields: [resolvidaPorId], references: [id], onDelete: SetNull)
+  timeline         Timeline[]
 
   @@index([status])
   @@index([remetenteUsuarioId, recebidaEm])
@@ -642,14 +652,14 @@ model MensagemBruta {
 }
 
 model MensagemEnviada {
-  eventoId       String       @id @map("evento_id")
-  projetoId String?      @map("oportunidade_id")
-  grupoJid       String       @map("grupo_jid")
-  texto          String
-  em             DateTime     @default(now())
+  eventoId  String   @id @map("evento_id")
+  projetoId String?  @map("oportunidade_id")
+  grupoJid  String   @map("grupo_jid")
+  texto     String
+  em        DateTime @default(now())
 
   // SET NULL explícito: mensagem enviada é histórico e sobrevive à deleção definitiva do card (GAB-36).
-  projeto   Projeto? @relation(fields: [projetoId], references: [id], onDelete: SetNull)
+  projeto Projeto? @relation(fields: [projetoId], references: [id], onDelete: SetNull)
 
   @@index([projetoId])
   @@map("mensagem_enviada")
@@ -675,11 +685,11 @@ model TravaCron {
 }
 
 model RemetenteDesconhecido {
-  id         String   @id @default(cuid())
-  telefone   String?  @unique
-  lid        String?  @unique
-  total      Int      @default(1)
-  ultimaVez  DateTime @default(now()) @map("ultima_vez")
+  id        String   @id @default(cuid())
+  telefone  String?  @unique
+  lid       String?  @unique
+  total     Int      @default(1)
+  ultimaVez DateTime @default(now()) @map("ultima_vez")
 
   @@map("remetente_desconhecido")
 }
@@ -692,7 +702,7 @@ model RemetenteDesconhecido {
 model ImportPrevia {
   id          String    @id // token aleatório (32 bytes hex)
   usuarioId   String    @map("usuario_id")
-  hash        String    // sha256(conteúdo + mapeamento canônico)
+  hash        String // sha256(conteúdo + mapeamento canônico)
   nomeArquivo String    @map("nome_arquivo")
   conteudo    String
   mapeamento  Json
@@ -701,7 +711,7 @@ model ImportPrevia {
   usadaEm     DateTime? @map("usada_em")
   criadoEm    DateTime  @default(now()) @map("criado_em")
 
-  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([expiraEm])
   @@map("import_previa")
@@ -729,7 +739,7 @@ model Configuracao {
   atualizadoEm  DateTime @default(now()) @map("atualizado_em")
   atualizadoPor String?  @map("atualizado_por")
 
-  autor         Usuario? @relation(fields: [atualizadoPor], references: [id], onDelete: SetNull)
+  autor Usuario? @relation(fields: [atualizadoPor], references: [id], onDelete: SetNull)
 
   @@map("configuracao")
 }
@@ -792,7 +802,7 @@ model ResumoJanela {
   criadoEm     DateTime     @default(now()) @map("criado_em")
   atualizadoEm DateTime     @default(now()) @map("atualizado_em")
 
-  usuario      Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@unique([usuarioId, janelaInicio])
   @@index([janelaInicio])
@@ -806,22 +816,22 @@ model ResumoJanela {
 /// gestor/admin em qualquer um (src/lib/prazos/regras.ts). Soft-delete como o
 /// resto do app; card apagado de vez leva os prazos junto (cascade).
 model Prazo {
-  id             String    @id @default(cuid())
-  titulo         String
-  data           DateTime  @db.Date
-  responsavelId  String    @map("responsavel_id")
-  projetoId String?   @map("oportunidade_id")
-  feitoEm        DateTime? @map("feito_em")
-  feitoPorId     String?   @map("feito_por_id")
-  criadoPorId    String    @map("criado_por_id")
-  deletadoEm     DateTime? @map("deletado_em")
-  criadoEm       DateTime  @default(now()) @map("criado_em")
-  atualizadoEm   DateTime  @updatedAt @map("atualizado_em")
+  id            String    @id @default(cuid())
+  titulo        String
+  data          DateTime  @db.Date
+  responsavelId String    @map("responsavel_id")
+  projetoId     String?   @map("oportunidade_id")
+  feitoEm       DateTime? @map("feito_em")
+  feitoPorId    String?   @map("feito_por_id")
+  criadoPorId   String    @map("criado_por_id")
+  deletadoEm    DateTime? @map("deletado_em")
+  criadoEm      DateTime  @default(now()) @map("criado_em")
+  atualizadoEm  DateTime  @updatedAt @map("atualizado_em")
 
-  responsavel  Usuario       @relation("prazoResponsavel", fields: [responsavelId], references: [id])
-  criadoPor    Usuario       @relation("prazoCriadoPor", fields: [criadoPorId], references: [id])
-  feitoPor     Usuario?      @relation("prazoFeitoPor", fields: [feitoPorId], references: [id], onDelete: SetNull)
-  projeto Projeto? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  responsavel Usuario  @relation("prazoResponsavel", fields: [responsavelId], references: [id])
+  criadoPor   Usuario  @relation("prazoCriadoPor", fields: [criadoPorId], references: [id])
+  feitoPor    Usuario? @relation("prazoFeitoPor", fields: [feitoPorId], references: [id], onDelete: SetNull)
+  projeto     Projeto? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
 
   @@index([responsavelId, data]) // semana de uma pessoa (Calendário "Meu"/"Pessoa", Minha Semana)
   @@index([data]) // semana do time
@@ -869,30 +879,30 @@ model Tarefa {
 // aqui só os metadados e o texto extraído no upload (sem LLM). `semTexto` =
 // escaneado/imagem: aguarda o OCR (GAB-90). Soft-delete como os cards (lixeira).
 model Anexo {
-  id            String    @id
-  projetoId     String    @map("oportunidade_id")
+  id               String    @id
+  projetoId        String    @map("oportunidade_id")
   /// Nome original, já sanitizado (sem caminho nem caracteres de controle).
-  nome          String
-  tipo          TipoAnexo
-  mime          String
-  tamanho       Int
-  sha256        String
+  nome             String
+  tipo             TipoAnexo
+  mime             String
+  tamanho          Int
+  sha256           String
   /// Texto extraído (PDF digital, .docx, .md, .txt). Null quando `semTexto`.
-  texto         String?
-  semTexto      Boolean   @map("sem_texto")
+  texto            String?
+  semTexto         Boolean   @map("sem_texto")
   /// GAB-93: este PDF É o contrato assinado do Projeto (marcado pelo fluxo de contrato assinado ou
   /// pelo checklist de handoff; nunca deduzido do nome). No máximo um vivo por Projeto: índice único
   /// parcial `anexo_contrato_assinado_vivo_key`, só na migration 20261104150000 (o Prisma não o representa).
-  contratoAssinado Boolean @default(false) @map("contrato_assinado")
-  autorId       String    @map("autor_id")
-  criadoEm      DateTime  @default(now()) @map("criado_em")
-  deletadoEm    DateTime? @map("deletado_em")
-  deletadoPorId String?   @map("deletado_por_id")
+  contratoAssinado Boolean   @default(false) @map("contrato_assinado")
+  autorId          String    @map("autor_id")
+  criadoEm         DateTime  @default(now()) @map("criado_em")
+  deletadoEm       DateTime? @map("deletado_em")
+  deletadoPorId    String?   @map("deletado_por_id")
 
   // Apagar de vez o Projeto leva os anexos (o serviço remove os arquivos do disco).
-  projeto       Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  autor         Usuario   @relation("anexoAutor", fields: [autorId], references: [id])
-  deletadoPor   Usuario?  @relation("anexoExcluidoPor", fields: [deletadoPorId], references: [id], onDelete: SetNull)
+  projeto     Projeto  @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  autor       Usuario  @relation("anexoAutor", fields: [autorId], references: [id])
+  deletadoPor Usuario? @relation("anexoExcluidoPor", fields: [deletadoPorId], references: [id], onDelete: SetNull)
 
   @@index([projetoId, criadoEm])
   @@index([deletadoEm])
@@ -941,13 +951,13 @@ model Proposta {
   atualizadoEm   DateTime       @updatedAt @map("atualizado_em")
 
   // Apagar o Projeto de vez (admin) leva a proposta e as versões junto.
-  projeto     Projeto          @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  criadoPor   Usuario          @relation("propostaCriadaPor", fields: [criadoPorId], references: [id])
-  rascunhoPor Usuario?         @relation("propostaRascunhoPor", fields: [rascunhoPorId], references: [id], onDelete: SetNull)
-  canetaCom   Usuario?         @relation("propostaCaneta", fields: [canetaComId], references: [id], onDelete: SetNull)
-  versoes     PropostaVersao[]
+  projeto        Projeto              @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  criadoPor      Usuario              @relation("propostaCriadaPor", fields: [criadoPorId], references: [id])
+  rascunhoPor    Usuario?             @relation("propostaRascunhoPor", fields: [rascunhoPorId], references: [id], onDelete: SetNull)
+  canetaCom      Usuario?             @relation("propostaCaneta", fields: [canetaComId], references: [id], onDelete: SetNull)
+  versoes        PropostaVersao[]
   periodosCaneta PropostaCaneta[]
-  comentarios PropostaComentario[]
+  comentarios    PropostaComentario[]
 
   @@index([status])
   @@index([canetaComId])
@@ -984,7 +994,7 @@ model ProjetoHandoff {
 /// De onde veio a entrega do cronograma (GAB-95).
 enum OrigemEntrega {
   PROPOSTA // copiada da versão final da proposta
-  MANUAL   // lançada pelo GP (card sem proposta, ou entrega nova)
+  MANUAL // lançada pelo GP (card sem proposta, ou entrega nova)
 }
 
 enum StatusCheckin {
@@ -997,24 +1007,24 @@ enum StatusCheckin {
 /// `previsto_original` é imutável (trigger na migration 20261104180000); ajuste muda só `previsto_atual`
 /// e deixa uma linha em `entrega_ajuste`. Dias civis de São Paulo em colunas DATE, para o painel consultar.
 model ProjetoEntrega {
-  id               String        @id @default(cuid())
-  projetoId        String        @map("oportunidade_id")
+  id                 String        @id @default(cuid())
+  projetoId          String        @map("oportunidade_id")
   /// Ordem do cronograma. Única por Projeto: copiar duas vezes falha no banco em vez de duplicar.
-  ordem            Int
-  titulo           String
-  valor            Decimal?      @db.Decimal(14, 2)
-  previstoOriginal DateTime      @map("previsto_original") @db.Date
-  previstoAtual    DateTime      @map("previsto_atual") @db.Date
+  ordem              Int
+  titulo             String
+  valor              Decimal?      @db.Decimal(14, 2)
+  previstoOriginal   DateTime      @map("previsto_original") @db.Date
+  previstoAtual      DateTime      @map("previsto_atual") @db.Date
   /// Dia em que foi entregue (null = pendente). Quem marcou fica na Timeline.
-  realizadoEm      DateTime?     @map("realizado_em") @db.Date
-  origem           OrigemEntrega
+  realizadoEm        DateTime?     @map("realizado_em") @db.Date
+  origem             OrigemEntrega
   /// Número da versão da proposta de onde veio (null em MANUAL).
-  propostaVersao   Int?          @map("proposta_versao")
+  propostaVersao     Int?          @map("proposta_versao")
   /// Cancelada (com motivo): a linha fica, fora do cronograma ativo e das contas do painel. Quem cancelou fica na Timeline.
-  canceladaEm      DateTime?     @map("cancelada_em")
-  motivoCancelamento String?     @map("motivo_cancelamento")
-  criadoEm         DateTime      @default(now()) @map("criado_em")
-  atualizadoEm     DateTime      @updatedAt @map("atualizado_em")
+  canceladaEm        DateTime?     @map("cancelada_em")
+  motivoCancelamento String?       @map("motivo_cancelamento")
+  criadoEm           DateTime      @default(now()) @map("criado_em")
+  atualizadoEm       DateTime      @updatedAt @map("atualizado_em")
 
   projeto Projeto         @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   ajustes EntregaAjuste[]
@@ -1126,40 +1136,40 @@ model PropostaCaneta {
 /// não achou = "trecho alterado". Preso à proposta, não à versão: sobrevive a versões
 /// novas. Resolver/reabrir: estado aqui + Timeline do Projeto (histórico).
 model PropostaComentario {
-  id             String    @id @default(cuid())
-  propostaId     String    @map("proposta_id")
+  id                    String    @id @default(cuid())
+  propostaId            String    @map("proposta_id")
   /// Resposta: a raiz da thread. null = comentário raiz.
-  paiId          String?   @map("pai_id")
-  autorId        String    @map("autor_id")
+  paiId                 String?   @map("pai_id")
+  autorId               String    @map("autor_id")
   /// Texto puro (o React escapa; nunca HTML). CHECK de tamanho na migration.
-  texto          String
+  texto                 String
   /// Âncora (só na raiz; null = comentário geral).
-  trecho         String?
-  trechoAntes    String?   @map("trecho_antes")
-  trechoDepois   String?   @map("trecho_depois")
+  trecho                String?
+  trechoAntes           String?   @map("trecho_antes")
+  trechoDepois          String?   @map("trecho_depois")
   /// GAB-101: comentário preso a um campo dos dados estruturados (só na raiz; sem trecho).
-  campo          String?
+  campo                 String?
   /// GAB-101: texto novo proposto para o trecho ("" = apagar). Só na raiz e com trecho.
-  sugestao       String?
+  sugestao              String?
   /// GAB-101: quem aplicou a sugestão no rascunho. Reabrir a conversa não apaga.
   sugestaoAplicadaEm    DateTime? @map("sugestao_aplicada_em")
   sugestaoAplicadaPorId String?   @map("sugestao_aplicada_por_id")
   /// GAB-101: revisão em lote. Só o autor vê até "Enviar revisão"; não conta como aberto.
-  pendente       Boolean   @default(false)
-  viaMcp         Boolean   @default(false) @map("via_mcp")
+  pendente              Boolean   @default(false)
+  viaMcp                Boolean   @default(false) @map("via_mcp")
   /// Só na raiz: resolvido (null = aberto). Reabrir zera; o histórico fica na Timeline.
-  resolvidoEm    DateTime? @map("resolvido_em")
-  resolvidoPorId String?   @map("resolvido_por_id")
-  criadoEm       DateTime  @default(now()) @map("criado_em")
+  resolvidoEm           DateTime? @map("resolvido_em")
+  resolvidoPorId        String?   @map("resolvido_por_id")
+  criadoEm              DateTime  @default(now()) @map("criado_em")
   /// Muda a cada alteração: o polling compara contagem + máximo disto.
-  atualizadoEm   DateTime  @updatedAt @map("atualizado_em")
+  atualizadoEm          DateTime  @updatedAt @map("atualizado_em")
 
-  proposta     Proposta             @relation(fields: [propostaId], references: [id], onDelete: Cascade)
-  pai          PropostaComentario?  @relation("respostas", fields: [paiId], references: [id], onDelete: Cascade)
-  respostas    PropostaComentario[] @relation("respostas")
-  autor        Usuario              @relation("comentarioAutor", fields: [autorId], references: [id])
-  resolvidoPor Usuario?             @relation("comentarioResolvidoPor", fields: [resolvidoPorId], references: [id], onDelete: SetNull)
-  sugestaoAplicadaPor Usuario?      @relation("comentarioSugestaoAplicadaPor", fields: [sugestaoAplicadaPorId], references: [id], onDelete: SetNull)
+  proposta            Proposta             @relation(fields: [propostaId], references: [id], onDelete: Cascade)
+  pai                 PropostaComentario?  @relation("respostas", fields: [paiId], references: [id], onDelete: Cascade)
+  respostas           PropostaComentario[] @relation("respostas")
+  autor               Usuario              @relation("comentarioAutor", fields: [autorId], references: [id])
+  resolvidoPor        Usuario?             @relation("comentarioResolvidoPor", fields: [resolvidoPorId], references: [id], onDelete: SetNull)
+  sugestaoAplicadaPor Usuario?             @relation("comentarioSugestaoAplicadaPor", fields: [sugestaoAplicadaPorId], references: [id], onDelete: SetNull)
 
   @@index([propostaId, criadoEm])
   @@index([paiId])
@@ -1172,27 +1182,29 @@ model PropostaComentario {
 
 /// Tipo do aviso. Só SUA_VEZ, PROPOSTA_ACEITA e HANDOFF vão também ao WhatsApp privado.
 enum TipoAviso {
-  SUA_VEZ         // a caneta da proposta chegou em você
-  CANETA_PEGA     // o GP pegou a caneta que estava com você
+  SUA_VEZ // a caneta da proposta chegou em você
+  CANETA_PEGA // o GP pegou a caneta que estava com você
   STATUS_PROPOSTA // proposta em que você atuou mudou de status
-  COMENTARIO      // comentário na proposta que está com você (ticket de comentários)
+  COMENTARIO // comentário na proposta que está com você (ticket de comentários)
   PROPOSTA_ACEITA // cliente aceitou (envio)
-  HANDOFF         // handoff do projeto
+  HANDOFF // handoff do projeto
   CHECKIN_ATRASADO // GAB-95: a semana passou sem check-in (só no app)
-  GP_TROCADO       // GAB-95: você deixou de ser o GP do projeto (só no app)
+  GP_TROCADO // GAB-95: você deixou de ser o GP do projeto (só no app)
   TAREFA_ATRIBUIDA // alguém te atribuiu uma tarefa do kanban interno do projeto
-  EQUIPE_PROJETO   // você entrou na equipe de um projeto
-  LEMBRETE_GG      // lembrete de evento da agenda de G&G (RG, reunião)
+  EQUIPE_PROJETO // você entrou na equipe de um projeto
+  LEMBRETE_GG // lembrete de evento da agenda de G&G (RG, reunião)
+  CONTRATO // ADM-FIN: revisão do contrato pedida, respondida ou pendente há 2 dias úteis
+  FINANCEIRO // ADM-FIN: parcela a vencer, vencendo ou atrasada; gasto recorrente chegando
 }
 
 /// O que aconteceu com o WhatsApp privado de um aviso (null no aviso = tipo só do app).
 enum EnvioAviso {
-  PENDENTE     // envio real em andamento
+  PENDENTE // envio real em andamento
   ENVIADO
-  SAFE_MODE    // NOTIFICATIONS_ENABLED≠true: só logado (ref)
+  SAFE_MODE // NOTIFICATIONS_ENABLED≠true: só logado (ref)
   SEM_TELEFONE // usuário sem telefone: só no app
-  DESLIGADO    // usuário desligou nas preferências
-  FALHOU       // Evolution falhou: log com a ref
+  DESLIGADO // usuário desligou nas preferências
+  FALHOU // Evolution falhou: log com a ref
 }
 
 model Aviso {
@@ -1232,13 +1244,13 @@ enum FuncaoProjeto {
 }
 
 model ProjetoMembro {
-  id         String        @id @default(cuid())
-  projetoId  String        @map("oportunidade_id")
-  usuarioId  String        @map("usuario_id")
-  funcao     FuncaoProjeto @default(MEMBRO)
-  inicio     DateTime      @db.Date
-  fim        DateTime?     @db.Date
-  criadoEm   DateTime      @default(now()) @map("criado_em")
+  id        String        @id @default(cuid())
+  projetoId String        @map("oportunidade_id")
+  usuarioId String        @map("usuario_id")
+  funcao    FuncaoProjeto @default(MEMBRO)
+  inicio    DateTime      @db.Date
+  fim       DateTime?     @db.Date
+  criadoEm  DateTime      @default(now()) @map("criado_em")
 
   projeto Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   usuario Usuario @relation("equipeUsuario", fields: [usuarioId], references: [id])
@@ -1284,12 +1296,12 @@ model Membro {
   criadoEm           DateTime     @default(now()) @map("criado_em")
   atualizadoEm       DateTime     @updatedAt @map("atualizado_em")
 
-  usuario    Usuario?       @relation("membroConta", fields: [usuarioId], references: [id], onDelete: SetNull)
-  ocupacoes  Ocupacao[]
-  vinculos   VinculoIj[]
-  demandas   Demanda[]
-  ausencias  Ausencia[]
-  objetivos  Objetivo[]
+  usuario     Usuario?     @relation("membroConta", fields: [usuarioId], references: [id], onDelete: SetNull)
+  ocupacoes   Ocupacao[]
+  vinculos    VinculoIj[]
+  demandas    Demanda[]
+  ausencias   Ausencia[]
+  objetivos   Objetivo[]
   iniciativas Iniciativa[]
 
   @@index([nome])
@@ -1305,12 +1317,14 @@ model AreaOrg {
   ladoCrm    Area?       @map("lado_crm")
   /// Área de Gente & Gestão: quem está nela (ou nas frentes) edita a área G&G do CRM.
   ehGG       Boolean     @default(false) @map("eh_gg")
+  /// ADM-FIN: quem está nela (ou nas subáreas) edita o Financeiro e escreve os Contratos.
+  ehAdmFin   Boolean     @default(false) @map("eh_adm_fin")
   ativo      Boolean     @default(true)
 
-  superior  AreaOrg?       @relation("areaSuperior", fields: [superiorId], references: [id])
-  filhas    AreaOrg[]      @relation("areaSuperior")
-  posicoes  Posicao[]
-  eventos   EventoAgenda[]
+  superior AreaOrg?       @relation("areaSuperior", fields: [superiorId], references: [id])
+  filhas   AreaOrg[]      @relation("areaSuperior")
+  posicoes Posicao[]
+  eventos  EventoAgenda[]
 
   @@map("area_org")
 }
@@ -1331,12 +1345,12 @@ model CargoOrg {
 
 /// Cargo + área + liderança: é o cartão do organograma.
 model Posicao {
-  id           String  @id @default(cuid())
-  nome         String
-  areaId       String  @map("area_id")
-  cargoId      String  @map("cargo_id")
-  liderancaId  String? @map("lideranca_id")
-  ativo        Boolean @default(true)
+  id          String  @id @default(cuid())
+  nome        String
+  areaId      String  @map("area_id")
+  cargoId     String  @map("cargo_id")
+  liderancaId String? @map("lideranca_id")
+  ativo       Boolean @default(true)
 
   area      AreaOrg    @relation(fields: [areaId], references: [id])
   cargo     CargoOrg   @relation(fields: [cargoId], references: [id])
@@ -1384,12 +1398,12 @@ model VinculoIj {
 
 /// Histórico organizacional, escrito pelo serviço na mesma transação da mudança.
 model HistoricoOrg {
-  id         String   @id @default(cuid())
-  membroId   String?  @map("membro_id")
-  evento     String
-  dados      Json     @default("{}")
-  autorId    String?  @map("autor_id")
-  criadoEm   DateTime @default(now()) @map("criado_em")
+  id       String   @id @default(cuid())
+  membroId String?  @map("membro_id")
+  evento   String
+  dados    Json     @default("{}")
+  autorId  String?  @map("autor_id")
+  criadoEm DateTime @default(now()) @map("criado_em")
 
   autor Usuario? @relation(fields: [autorId], references: [id], onDelete: SetNull)
 
@@ -1452,8 +1466,8 @@ model EventoAgenda {
   deletadoEm  DateTime?       @map("deletado_em")
   criadoEm    DateTime        @default(now()) @map("criado_em")
 
-  area      AreaOrg?   @relation(fields: [areaId], references: [id])
-  criadoPor Usuario    @relation(fields: [criadoPorId], references: [id])
+  area      AreaOrg?         @relation(fields: [areaId], references: [id])
+  criadoPor Usuario          @relation(fields: [criadoPorId], references: [id])
   ausencias Ausencia[]
   lembretes LembreteEvento[]
 
@@ -1606,4 +1620,191 @@ model Raci {
 
   @@id([processoId, cargoId])
   @@map("raci")
+}
+
+// ---------------------------------------------------------------- ADM-FIN (financeiro e contratos)
+
+enum MetodoPagamento {
+  PIX
+  BOLETO
+  TRANSFERENCIA
+  CARTAO
+  DEBITO
+  DINHEIRO
+}
+
+enum StatusLancamento {
+  REALIZADO
+  PREVISTO
+}
+
+enum FrequenciaRecorrencia {
+  MENSAL
+  TRIMESTRAL
+  ANUAL
+}
+
+enum StatusContrato {
+  RASCUNHO
+  EM_REVISAO
+  PRONTO_PARA_ASSINATURA
+  ENVIADO
+  ASSINADO
+}
+
+enum ParecerRevisao {
+  PENDENTE
+  APROVADO
+  AJUSTE
+}
+
+/// Livro caixa. `valor` com sinal: entrada > 0, saída < 0. Nunca se apaga: estorno é outro lançamento.
+model Lancamento {
+  id            String           @id @default(cuid())
+  data          DateTime         @db.Date
+  descricao     String
+  valor         Decimal          @db.Decimal(14, 2)
+  categoria     String
+  metodo        MetodoPagamento
+  status        StatusLancamento @default(REALIZADO)
+  projetoId     String?          @map("oportunidade_id")
+  parcelaId     String?          @unique @map("parcela_id")
+  recorrenciaId String?          @map("recorrencia_id")
+  estornoDeId   String?          @unique @map("estorno_de_id")
+  observacao    String?
+  criadoPorId   String           @map("criado_por_id")
+  criadoEm      DateTime         @default(now()) @map("criado_em")
+
+  projeto     Projeto?     @relation(fields: [projetoId], references: [id], onDelete: SetNull)
+  parcela     Parcela?     @relation(fields: [parcelaId], references: [id], onDelete: SetNull)
+  recorrencia Recorrencia? @relation(fields: [recorrenciaId], references: [id], onDelete: SetNull)
+  estornoDe   Lancamento?  @relation("estorno", fields: [estornoDeId], references: [id])
+  estorno     Lancamento?  @relation("estorno")
+  criadoPor   Usuario      @relation("lancamentoCriadoPor", fields: [criadoPorId], references: [id])
+
+  @@index([data])
+  @@index([projetoId])
+  @@map("lancamento")
+}
+
+/// Gasto fixo. Gera previstos no horizonte (calculados, não gravados) e lembretes.
+model Recorrencia {
+  id            String                @id @default(cuid())
+  nome          String
+  valor         Decimal               @db.Decimal(14, 2)
+  frequencia    FrequenciaRecorrencia
+  /// Dia do mês (1–31; acima do último dia vale o último).
+  dia           Int
+  /// Só ANUAL e TRIMESTRAL: mês de referência (1–12).
+  mes           Int?
+  metodo        MetodoPagamento
+  categoria     String
+  responsavelId String?               @map("responsavel_id")
+  inicio        DateTime              @db.Date
+  fim           DateTime?             @db.Date
+  ativo         Boolean               @default(true)
+  criadoEm      DateTime              @default(now()) @map("criado_em")
+
+  responsavel Usuario?     @relation("recorrenciaResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  lancamentos Lancamento[]
+
+  @@map("recorrencia")
+}
+
+/// Parcela do plano de pagamento de um projeto (base: Valor fechado). Paga = tem lançamento realizado.
+model Parcela {
+  id         String          @id @default(cuid())
+  projetoId  String          @map("oportunidade_id")
+  numero     Int
+  valor      Decimal         @db.Decimal(14, 2)
+  /// Null = vence num marco (ver `marco`), ainda sem data.
+  vencimento DateTime?       @db.Date
+  marco      String?
+  metodo     MetodoPagamento
+  pagoEm     DateTime?       @map("pago_em") @db.Date
+  criadoEm   DateTime        @default(now()) @map("criado_em")
+
+  projeto    Projeto     @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  lancamento Lancamento?
+
+  @@unique([projetoId, numero])
+  @@index([vencimento])
+  @@map("parcela")
+}
+
+/// Uma linha só (id "unica"): saldo de partida, impostos, taxas e chance por fase do simulador.
+model ConfigFinanceira {
+  id             String   @id @default("unica")
+  saldoInicial   Decimal  @default(0) @map("saldo_inicial") @db.Decimal(14, 2)
+  saldoInicialEm DateTime @default(now()) @map("saldo_inicial_em") @db.Date
+  impostoPct     Decimal  @default(0) @map("imposto_pct") @db.Decimal(5, 2)
+  taxaBoleto     Decimal  @default(0) @map("taxa_boleto") @db.Decimal(10, 2)
+  taxaCartaoPct  Decimal  @default(0) @map("taxa_cartao_pct") @db.Decimal(5, 2)
+  /// { [chaveDaFase]: 0–100 }
+  chancePorFase  Json     @default("{}") @map("chance_por_fase")
+  atualizadoEm   DateTime @updatedAt @map("atualizado_em")
+
+  @@map("config_financeira")
+}
+
+/// Contrato do projeto (um por card), escrito só pelo ADM-FIN a partir do modelo. Conteúdo em `estruturado`.
+model Contrato {
+  id           String         @id @default(cuid())
+  projetoId    String         @unique @map("oportunidade_id")
+  status       StatusContrato @default(RASCUNHO)
+  estruturado  Json
+  versao       Int            @default(1)
+  canetaId     String?        @map("caneta_id")
+  criadoPorId  String         @map("criado_por_id")
+  enviadoEm    DateTime?      @map("enviado_em")
+  enviadoPara  String?        @map("enviado_para")
+  assinadoEm   DateTime?      @map("assinado_em")
+  criadoEm     DateTime       @default(now()) @map("criado_em")
+  atualizadoEm DateTime       @updatedAt @map("atualizado_em")
+
+  projeto   Projeto           @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  caneta    Usuario?          @relation("contratoCaneta", fields: [canetaId], references: [id], onDelete: SetNull)
+  criadoPor Usuario           @relation("contratoCriadoPor", fields: [criadoPorId], references: [id])
+  versoes   ContratoVersao[]
+  revisoes  ContratoRevisao[]
+
+  @@map("contrato")
+}
+
+model ContratoVersao {
+  id          String   @id @default(cuid())
+  contratoId  String   @map("contrato_id")
+  numero      Int
+  estruturado Json
+  nota        String?
+  autorId     String   @map("autor_id")
+  criadoEm    DateTime @default(now()) @map("criado_em")
+
+  contrato Contrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+  autor    Usuario  @relation(fields: [autorId], references: [id])
+
+  @@unique([contratoId, numero])
+  @@map("contrato_versao")
+}
+
+/// Pedido de revisão a um lado (Vendas ou Projetos) numa versão do contrato.
+model ContratoRevisao {
+  id              String         @id @default(cuid())
+  contratoId      String         @map("contrato_id")
+  versao          Int
+  lado            Area
+  pedido          String?
+  pedidoPorId     String         @map("pedido_por_id")
+  pedidoEm        DateTime       @default(now()) @map("pedido_em")
+  parecer         ParecerRevisao @default(PENDENTE)
+  comentario      String?
+  respondidoPorId String?        @map("respondido_por_id")
+  respondidoEm    DateTime?      @map("respondido_em")
+
+  contrato      Contrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+  pedidoPor     Usuario  @relation("revisaoPedidaPor", fields: [pedidoPorId], references: [id])
+  respondidoPor Usuario? @relation("revisaoRespondidaPor", fields: [respondidoPorId], references: [id], onDelete: SetNull)
+
+  @@index([contratoId, versao])
+  @@map("contrato_revisao")
 }

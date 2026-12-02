@@ -96,7 +96,7 @@ async function historico(tx: Tx, membroId: string | null, evento: string, ator: 
 
 // ---------------------------------------------------------------- base (leitura)
 
-export type AreaB = { id: string; nome: string; tipo: TipoAreaOrg; superiorId: string | null; ladoCrm: Area | null; ehGG: boolean };
+export type AreaB = { id: string; nome: string; tipo: TipoAreaOrg; superiorId: string | null; ladoCrm: Area | null; ehGG: boolean; ehAdmFin?: boolean };
 export type CargoB = { id: string; nome: string; categoria: CategoriaCargo; ehGp: boolean };
 export type PosicaoB = { id: string; nome: string; areaId: string; cargoId: string; liderancaId: string | null };
 export type OcupacaoB = { id: string; membroId: string; posicaoId: string; inicio: string | null; fim: string | null; principal: boolean; invalidadoEm: string | null; motivoInvalidacao: string | null };
@@ -118,7 +118,7 @@ export async function carregarBase(): Promise<BaseOrg> {
     db.vinculoIj.findMany({ orderBy: { entrada: "desc" } }),
   ]);
   return {
-    areas: areas.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, superiorId: a.superiorId, ladoCrm: a.ladoCrm, ehGG: a.ehGG })),
+    areas: areas.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, superiorId: a.superiorId, ladoCrm: a.ladoCrm, ehGG: a.ehGG, ehAdmFin: a.ehAdmFin })),
     cargos: cargos.map((c) => ({ id: c.id, nome: c.nome, categoria: c.categoria, ehGp: c.ehGp })),
     posicoes: posicoes.map((p) => ({ id: p.id, nome: p.nome, areaId: p.areaId, cargoId: p.cargoId, liderancaId: p.liderancaId })),
     ocupacoes: ocupacoes.map((o) => ({ id: o.id, membroId: o.membroId, posicaoId: o.posicaoId, inicio: dia(o.inicio), fim: dia(o.fim), principal: o.principal, invalidadoEm: o.invalidadoEm?.toISOString() ?? null, motivoInvalidacao: o.motivoInvalidacao })),
