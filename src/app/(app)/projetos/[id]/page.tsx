@@ -17,6 +17,8 @@ import { diaEmFuso, diasNaFase, estadoProximaAcao, nivelAging } from "@/lib/proj
 import { ROTULO_ORIGEM, UFS } from "@/lib/projetos/campos";
 import { formatarDataHora, formatarDinheiro, formatarDia } from "@/lib/projetos/formatar";
 import { idDoCardQueAbsorveu, listarResponsaveis, nomesDeUsuarios, obterCard } from "@/lib/projetos/projetos";
+import { SecaoContrato } from "@/components/admfin/secao-contrato";
+import { SecaoFinanceiro } from "@/components/admfin/secao-financeiro";
 import { AnexosDoProjeto } from "./anexos";
 import { ExecucaoDoProjeto } from "./execucao";
 import { HandoffDoProjeto } from "./handoff";
@@ -293,6 +295,9 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
                 : "Ainda sem proposta (uma por projeto)."}
             </p>
           </section> : null}
+
+          <SecaoContrato projetoId={card.id} usuario={ator} />
+          <SecaoFinanceiro projetoId={card.id} usuario={ator} />
 
           {/* Kanban interno (tarefas do time): resumo aqui; o quadro é a aba Tarefas. */}
           {tarefas ? (

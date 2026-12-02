@@ -18,6 +18,8 @@ function gravarUltimaArea(area: Area) {
 type Navegacao = {
   pessoa: PessoaComEntrada;
   inicio: PaginaInicial;
+  /** Mostra a área ADM-FIN na gaveta (lê o Financeiro e os Contratos). */
+  veAdmFin: boolean;
   /** Área do menu agora. */
   area: Area;
   /** Quadro da página (declarado pelo detalhe do card ou `?quadro=`), para acender o item ativo. */
@@ -43,11 +45,13 @@ export function NavegacaoAreaProvider({
   pessoa,
   inicio,
   ultimaArea,
+  veAdmFin = false,
   children,
 }: {
   pessoa: PessoaComEntrada;
   inicio: PaginaInicial;
   ultimaArea: Area | null;
+  veAdmFin?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -83,8 +87,8 @@ export function NavegacaoAreaProvider({
 
   const area = daRota ?? ultima ?? areaPadrao(pessoa);
   const valor = useMemo(
-    () => ({ pessoa, inicio, area, quadro, gavetaAberta, abrirGaveta, fecharGaveta, gatilhoGaveta, escolherArea }),
-    [pessoa, inicio, area, quadro, gavetaAberta, abrirGaveta, fecharGaveta, escolherArea],
+    () => ({ pessoa, inicio, veAdmFin, area, quadro, gavetaAberta, abrirGaveta, fecharGaveta, gatilhoGaveta, escolherArea }),
+    [pessoa, inicio, veAdmFin, area, quadro, gavetaAberta, abrirGaveta, fecharGaveta, escolherArea],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

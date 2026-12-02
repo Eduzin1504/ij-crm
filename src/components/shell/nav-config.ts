@@ -1,6 +1,11 @@
 import type { Area } from "@prisma/client";
 import {
   Building2,
+  FileSignature,
+  ReceiptText,
+  Repeat,
+  ChartLine,
+  Wallet,
   CalendarRange,
   ClipboardList,
   Target,
@@ -86,6 +91,30 @@ export const ITENS_GG: NavItem[] = [
   { href: "/gg/importar", label: "Importar", icon: Upload },
 ];
 export const ehRotaGG = (pathname: string) => isActive(pathname, "/gg");
+
+/**
+ * Área ADM-FIN (financeiro e contratos). Como o G&G: área do hub com menu próprio nas rotas
+ * `/adm-fin`, sem lado no CRM. Quem vê e quem edita vem do organograma (`lib/admfin/acesso`).
+ */
+export const HREF_ADMFIN = "/adm-fin";
+export const ITENS_ADMFIN: NavItem[] = [
+  { href: "/adm-fin", label: "Caixa", icon: Wallet },
+  { href: "/adm-fin/lancamentos", label: "Lançamentos", icon: ReceiptText },
+  { href: "/adm-fin/recorrencias", label: "Recorrências", icon: Repeat },
+  { href: "/adm-fin/calendario", label: "Calendário", icon: CalendarDays },
+  { href: "/adm-fin/simulador", label: "Simulador", icon: ChartLine },
+  { href: "/adm-fin/contratos", label: "Contratos", icon: FileSignature },
+];
+/** Tela do contrato de um card (`/projetos/[id]/contrato`). */
+const ehTelaDoContrato = (pathname: string) => /^\/projetos\/[^/]+\/contrato(\/|$)/.test(pathname);
+/**
+ * Menu ADM-FIN: as rotas `/adm-fin` e, para quem é do ADM-FIN (`veAdmFin`), também a tela do
+ * contrato do card. Revisor de Vendas/Projetos abre a mesma tela com o menu da área dele.
+ */
+export const ehRotaAdmFin = (pathname: string, veAdmFin = false) => isActive(pathname, HREF_ADMFIN) || (veAdmFin && ehTelaDoContrato(pathname));
+/** "Caixa" é a raiz: só acende na própria raiz; "Contratos" acende também na tela do contrato. */
+export const itemAdmFinAtivo = (item: NavItem, pathname: string) =>
+  item.href === HREF_ADMFIN ? pathname === HREF_ADMFIN : isActive(pathname, item.href) || (item.href === "/adm-fin/contratos" && ehTelaDoContrato(pathname));
 
 /** Bloco Geral da gaveta. */
 export function itensDaGaveta(p: Pick<PessoaComLado, "papel">): NavItem[] {

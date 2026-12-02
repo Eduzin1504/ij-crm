@@ -14,6 +14,8 @@ const m = vi.hoisted(() => ({
   lembrarCheckinsAtrasados: vi.fn(),
   lembrarEventosGG: vi.fn(),
   medirIndicadoresDoCrm: vi.fn(),
+  lembretesFinanceiros: vi.fn(),
+  lembrarRevisoesPendentes: vi.fn(),
 }));
 
 vi.mock("./trava", () => ({ pegarTrava: m.pegarTrava, soltarTrava: m.soltarTrava }));
@@ -24,6 +26,8 @@ vi.mock("@/lib/auth/sessao", () => ({ apagarSessoesExpiradas: m.apagarSessoesExp
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/avisos/checkin", () => ({ lembrarCheckinsAtrasados: m.lembrarCheckinsAtrasados }));
 vi.mock("@/lib/gg/rotina", () => ({ lembrarEventosGG: m.lembrarEventosGG, medirIndicadoresDoCrm: m.medirIndicadoresDoCrm }));
+vi.mock("@/lib/admfin/lembretes", () => ({ lembretesFinanceiros: m.lembretesFinanceiros }));
+vi.mock("@/lib/contratos/contratos", () => ({ lembrarRevisoesPendentes: m.lembrarRevisoesPendentes }));
 vi.mock("@/lib/contexto/resumo", () => ({ gerarResumosPendentes: m.gerarResumosPendentes, aplicarRetencaoResumos: m.aplicarRetencaoResumos }));
 
 const { rodarManutencao, DURACAO_TRAVA_MS, PRAZO_RESUMOS_MS } = await import("./manutencao");
@@ -34,6 +38,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   m.pegarTrava.mockResolvedValue("dono-1");
+  m.lembretesFinanceiros.mockResolvedValue({ lembretes: 0, refs: [] });
+  m.lembrarRevisoesPendentes.mockResolvedValue({ lembretes: 0, refs: [] });
   m.retomarPendentes.mockResolvedValue(RETOMADA);
   m.apagarJsonLlmVencido.mockResolvedValue({ mensagens: 0, timeline: 0 });
   m.apagarSemTagNaoConfirmadas.mockResolvedValue(3);

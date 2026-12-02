@@ -18,16 +18,18 @@ export function AppShell({
   usuario,
   inicio,
   ultimaArea,
+  veAdmFin = false,
 }: {
   children: ReactNode;
   usuario: UsuarioSessao;
   inicio: PaginaInicial;
   ultimaArea: Area | null;
+  veAdmFin?: boolean;
 }) {
   const pessoa = { papel: usuario.papel, area: usuario.area, cargos: usuario.cargos, areaEntrada: usuario.areaEntrada };
   return (
     <QuadroAtivoProvider>
-      <NavegacaoAreaProvider pessoa={pessoa} inicio={inicio} ultimaArea={ultimaArea}>
+      <NavegacaoAreaProvider pessoa={pessoa} inicio={inicio} ultimaArea={ultimaArea} veAdmFin={veAdmFin}>
         <div className="flex min-h-screen">
           <Rail />
           <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0 md:pl-[88px]">

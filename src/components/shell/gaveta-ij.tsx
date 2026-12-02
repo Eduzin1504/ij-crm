@@ -11,7 +11,7 @@ import { SimboloIJ } from "@/components/marca/marca";
 import { AREAS, ladoDe, ROTULO_AREA } from "@/lib/auth/areas";
 import { destinoDaArea } from "@/lib/auth/visibilidade";
 import { useNavegacaoArea } from "./area-atual";
-import { ehRotaGG, HREF_GG, isActive, itensDaGaveta } from "./nav-config";
+import { ehRotaAdmFin, ehRotaGG, HREF_ADMFIN, HREF_GG, isActive, itensDaGaveta } from "./nav-config";
 
 /** Cor de cada área, para o indicador e a gaveta. Vendas no coral da marca; Projetos no azul da paleta. */
 const COR_DA_AREA: Record<Area, { ponto: string; texto: string; borda: string }> = {
@@ -21,6 +21,9 @@ const COR_DA_AREA: Record<Area, { ponto: string; texto: string; borda: string }>
 
 /** Gente & Gestão: área do hub sem lado no CRM (ver `ITENS_GG`). */
 const COR_GG = { ponto: "bg-chart-5", texto: "text-chart-5", borda: "border-chart-5/40" };
+
+/** ADM-FIN: área do hub (financeiro e contratos), no amarelo da paleta. */
+const COR_ADMFIN = { ponto: "bg-chart-3", texto: "text-chart-3", borda: "border-chart-3/40" };
 
 /** O ícone da IJ: abre a gaveta, não navega (§4.1). */
 export function BotaoGaveta({ tamanho, className }: { tamanho: number; className?: string }) {
@@ -42,16 +45,18 @@ export function BotaoGaveta({ tamanho, className }: { tamanho: number; className
 
 /** Em que área a pessoa está: no rail, abaixo do ícone; no mobile, na topbar. */
 export function IndicadorArea({ className }: { className?: string }) {
-  const { area } = useNavegacaoArea();
-  const gg = ehRotaGG(usePathname());
-  const cor = gg ? COR_GG : COR_DA_AREA[area];
+  const { area, veAdmFin } = useNavegacaoArea();
+  const pathname = usePathname();
+  const gg = ehRotaGG(pathname);
+  const admfin = ehRotaAdmFin(pathname, veAdmFin);
+  const cor = admfin ? COR_ADMFIN : gg ? COR_GG : COR_DA_AREA[area];
   return (
     <p
-      className={cn("flex items-center justify-center gap-1.5 rounded-md border px-1.5 py-1 text-[10px] font-medium uppercase tracking-eyebrow", cor.borda, cor.texto, className)}
+      className={cn("flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 py-1 text-[10px] font-medium uppercase", admfin ? "tracking-normal" : "tracking-eyebrow", cor.borda, cor.texto, className)}
     >
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", cor.ponto)} />
       <span className="sr-only">Área atual: </span>
-      {gg ? "G&G" : ROTULO_AREA[area]}
+      {admfin ? "ADM-FIN" : gg ? "G&G" : ROTULO_AREA[area]}
     </p>
   );
 }
@@ -65,7 +70,7 @@ const CLASSE_LINHA_NORMAL = "text-sidebar-foreground hover:bg-sidebar-accent hov
  * O Dialog cuida de prender o foco, do Esc e do aria; ao fechar, o foco volta ao ícone.
  */
 export function GavetaIJ() {
-  const { pessoa, inicio, area, gavetaAberta, fecharGaveta, gatilhoGaveta, escolherArea } = useNavegacaoArea();
+  const { pessoa, inicio, veAdmFin, area, gavetaAberta, fecharGaveta, gatilhoGaveta, escolherArea } = useNavegacaoArea();
   const pathname = usePathname();
   const primeiraArea = useRef<HTMLAnchorElement>(null);
   const lado = ladoDe(pessoa);
@@ -94,8 +99,8 @@ export function GavetaIJ() {
                 ref={i === 0 ? primeiraArea : undefined}
                 href={destinoDaArea(pessoa, a, inicio)}
                 onClick={() => escolherArea(a)}
-                aria-current={a === area && !ehRotaGG(pathname) ? "true" : undefined}
-                className={cn(CLASSE_LINHA, a === area && !ehRotaGG(pathname) ? CLASSE_LINHA_ATIVA : CLASSE_LINHA_NORMAL)}
+                aria-current={a === area && !ehRotaGG(pathname) && !ehRotaAdmFin(pathname, veAdmFin) ? "true" : undefined}
+                className={cn(CLASSE_LINHA, a === area && !ehRotaGG(pathname) && !ehRotaAdmFin(pathname, veAdmFin) ? CLASSE_LINHA_ATIVA : CLASSE_LINHA_NORMAL)}
               >
                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", COR_DA_AREA[a].ponto)} />
                 <span className="flex-1">{ROTULO_AREA[a]}</span>
@@ -111,6 +116,17 @@ export function GavetaIJ() {
               <span aria-hidden className={cn("size-2 shrink-0 rounded-full", COR_GG.ponto)} />
               <span className="flex-1">Gente &amp; Gestão</span>
             </Link>
+            {veAdmFin ? (
+              <Link
+                href={HREF_ADMFIN}
+                onClick={fecharGaveta}
+                aria-current={ehRotaAdmFin(pathname, veAdmFin) ? "true" : undefined}
+                className={cn(CLASSE_LINHA, ehRotaAdmFin(pathname, veAdmFin) ? CLASSE_LINHA_ATIVA : CLASSE_LINHA_NORMAL)}
+              >
+                <span aria-hidden className={cn("size-2 shrink-0 rounded-full", COR_ADMFIN.ponto)} />
+                <span className="flex-1">ADM-FIN</span>
+              </Link>
+            ) : null}
           </nav>
 
           <nav aria-label="Geral" className="space-y-1">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaDaRota, ehRotaGG, HREF_GG, isActive, itemAtivo, itensDaGaveta, itensDoMenu, ITENS_GG } from "./nav-config";
+import { areaDaRota, ehRotaAdmFin, ehRotaGG, HREF_GG, isActive, itemAdmFinAtivo, itemAtivo, itensDaGaveta, itensDoMenu, ITENS_ADMFIN, ITENS_GG } from "./nav-config";
 
 const pessoa = (papel: "ADMIN" | "GESTOR" | "VENDEDOR" | "PROJETOS" | "VISUALIZADOR", area: "VENDAS" | "PROJETOS" | null = null) => ({ papel, area, cargos: [], areaEntrada: null });
 const ADMIN = pessoa("ADMIN");
@@ -134,5 +134,22 @@ describe("itemAtivo", () => {
     expect(itemAtivo(item("Propostas"), "/propostas", null)).toBe(true);
     expect(itemAtivo(item("Minha Semana"), "/semana", null)).toBe(true);
     expect(itemAtivo(item("Calendário"), "/calendario", null)).toBe(true);
+  });
+});
+
+describe("ADM-FIN", () => {
+  it("rotas /adm-fin usam o menu próprio, e Caixa só acende na raiz", () => {
+    expect(ehRotaAdmFin("/adm-fin/simulador")).toBe(true);
+    expect(ehRotaAdmFin("/adm-financeiro")).toBe(false);
+    const caixa = ITENS_ADMFIN[0];
+    expect(itemAdmFinAtivo(caixa, "/adm-fin")).toBe(true);
+    expect(itemAdmFinAtivo(caixa, "/adm-fin/lancamentos")).toBe(false);
+    expect(itemAdmFinAtivo(ITENS_ADMFIN[1], "/adm-fin/lancamentos")).toBe(true);
+  });
+  it("a tela do contrato abre no menu ADM-FIN só para quem é do ADM-FIN", () => {
+    expect(ehRotaAdmFin("/projetos/abc/contrato", true)).toBe(true);
+    expect(ehRotaAdmFin("/projetos/abc/contrato", false)).toBe(false);
+    expect(ehRotaAdmFin("/projetos/abc", true)).toBe(false);
+    expect(itemAdmFinAtivo(ITENS_ADMFIN[5], "/projetos/abc/contrato")).toBe(true);
   });
 });

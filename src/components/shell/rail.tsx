@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "cn";
 import { useNavegacaoArea } from "./area-atual";
 import { BotaoGaveta, GavetaIJ, IndicadorArea } from "./gaveta-ij";
-import { ehRotaGG, itemAtivo, itensDoMenu, ITENS_GG } from "./nav-config";
+import { ehRotaAdmFin, ehRotaGG, itemAdmFinAtivo, itemAtivo, itensDoMenu, ITENS_ADMFIN, ITENS_GG } from "./nav-config";
 
 /**
  * Rail lateral (desktop) + barra inferior (mobile), com os itens da área atual.
@@ -14,8 +14,10 @@ import { ehRotaGG, itemAtivo, itensDoMenu, ITENS_GG } from "./nav-config";
  */
 export function Rail() {
   const pathname = usePathname();
-  const { pessoa, area, quadro } = useNavegacaoArea();
-  const itens = ehRotaGG(pathname) ? ITENS_GG : itensDoMenu(pessoa, area);
+  const { pessoa, area, quadro, veAdmFin } = useNavegacaoArea();
+  const admfin = ehRotaAdmFin(pathname, veAdmFin);
+  const itens = admfin ? ITENS_ADMFIN : ehRotaGG(pathname) ? ITENS_GG : itensDoMenu(pessoa, area);
+  const ativoEm = (item: (typeof itens)[number]) => (admfin ? itemAdmFinAtivo(item, pathname) : itemAtivo(item, pathname, quadro));
 
   return (
     <>
@@ -31,7 +33,7 @@ export function Rail() {
         />
         <IndicadorArea className="mb-3 w-[72px] shrink-0" />
         {itens.map((item) => {
-          const active = itemAtivo(item, pathname, quadro);
+          const active = ativoEm(item);
           const Icon = item.icon;
           return (
             <Link
@@ -58,7 +60,7 @@ export function Rail() {
         className="md:hidden fixed inset-x-0 bottom-0 z-20 flex border-t border-sidebar-border bg-sidebar"
       >
         {itens.map((item) => {
-          const active = itemAtivo(item, pathname, quadro);
+          const active = ativoEm(item);
           const Icon = item.icon;
           return (
             <Link

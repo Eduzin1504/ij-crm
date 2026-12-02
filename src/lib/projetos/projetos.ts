@@ -393,6 +393,25 @@ export async function moverCard(
   }
 }
 
+/**
+ * ADM-FIN: abrir o contrato leva o card de Vendas para Montando contrato (se ainda está antes
+ * dele). Porta própria porque quem é do ADM-FIN costuma ter papel VISUALIZADOR no CRM: quem
+ * chama confere `acessoAdmFin(...).edita`. A trava de contrato (proposta aceita) continua valendo.
+ * Nunca recua o card nem tira de terminal. `mudou: false` quando não havia o que mover.
+ */
+export async function levarParaMontandoContrato(id: string, por: Ator): Promise<Resultado<{ mudou: boolean }>> {
+  const card = await db.projeto.findFirst({ where: { id, deletadoEm: null }, select: { pipeline: { select: { chave: true } }, fase: { select: { ordem: true, isTerminal: true } } } });
+  if (!card) return { ok: false, erro: "CARD_NAO_ENCONTRADO" };
+  const destino = await db.fase.findUnique({ where: { marco: "MONTANDO_CONTRATO" }, select: { id: true, ordem: true } });
+  if (!destino || card.pipeline.chave !== PIPELINE_VENDAS || card.fase.isTerminal || card.fase.ordem >= destino.ordem) return { ok: true, mudou: false };
+  try {
+    const { mudou } = await moverUmaVez(id, destino.id, por, {});
+    return { ok: true, mudou };
+  } catch (e) {
+    return traduzir(e);
+  }
+}
+
 async function moverUmaVez(
   id: string,
   paraFaseId: string,

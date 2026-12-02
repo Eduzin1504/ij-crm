@@ -10,8 +10,10 @@
  *   do reprocessamento (banco/config fora) também entra em `erros` → 500.
  * - Devolve SÓ contagens (e refs de erro): nunca texto, telefone ou id.
  */
+import { lembretesFinanceiros } from "@/lib/admfin/lembretes";
 import { apagarSessoesExpiradas } from "@/lib/auth/sessao";
 import { lembrarCheckinsAtrasados } from "@/lib/avisos/checkin";
+import { lembrarRevisoesPendentes } from "@/lib/contratos/contratos";
 import { aplicarRetencaoResumos, gerarResumosPendentes } from "@/lib/contexto/resumo";
 import { registrarErro } from "@/lib/erros/registrar";
 import { lembrarEventosGG, medirIndicadoresDoCrm } from "@/lib/gg/rotina";
@@ -45,6 +47,10 @@ export type Manutencao = {
   lembretesCheckin: number | null;
   /** G&G: lembretes de RG/reunião dados nesta rodada. */
   lembretesGG: number | null;
+  /** ADM-FIN: lembretes de revisão de contrato pendente há 2 dias úteis. */
+  lembretesContrato: number | null;
+  /** ADM-FIN: lembretes de parcela e gasto recorrente dados nesta rodada. */
+  lembretesFinanceiros: number | null;
   /** G&G: KPIs e KRs medidos pelo CRM nesta rodada. */
   indicadoresGG: number | null;
   /** Refs dos passos que falharam (causa no log do servidor com a mesma ref). */
@@ -75,6 +81,10 @@ async function executar(): Promise<Manutencao> {
   if (checkins) erros.push(...checkins.refs);
   const lembretesGG = await passo("lembretesGG", erros, () => lembrarEventosGG());
   if (lembretesGG) erros.push(...lembretesGG.refs);
+  const lembretesContrato = await passo("lembretesContrato", erros, () => lembrarRevisoesPendentes());
+  if (lembretesContrato) erros.push(...lembretesContrato.refs);
+  const lembretesFin = await passo("lembretesFinanceiros", erros, () => lembretesFinanceiros());
+  if (lembretesFin) erros.push(...lembretesFin.refs);
   const indicadoresGG = await passo("indicadoresGG", erros, () => medirIndicadoresDoCrm());
   // GAB-49: resumo das janelas de 12 h fechadas, antes do reprocessamento (o
   // contexto das mensagens reprocessadas já encontra o resumo da janela anterior).
@@ -86,7 +96,7 @@ async function executar(): Promise<Manutencao> {
     erros.push(...refs);
     reprocessamento = contagem;
   }
-  return { ok: true, reprocessamento, retencao, semTagApagadas, resumos, resumosApagados, previasPurgadas, sessoesExpiradas, lembretesCheckin: checkins?.lembretes ?? null, lembretesGG: lembretesGG?.lembretes ?? null, indicadoresGG: indicadoresGG?.medidos ?? null, erros };
+  return { ok: true, reprocessamento, retencao, semTagApagadas, resumos, resumosApagados, previasPurgadas, sessoesExpiradas, lembretesCheckin: checkins?.lembretes ?? null, lembretesGG: lembretesGG?.lembretes ?? null, lembretesContrato: lembretesContrato?.lembretes ?? null, lembretesFinanceiros: lembretesFin?.lembretes ?? null, indicadoresGG: indicadoresGG?.medidos ?? null, erros };
 }
 
 export async function rodarManutencao(): Promise<ResultadoManutencao> {

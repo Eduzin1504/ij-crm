@@ -5,7 +5,7 @@
 import type { TipoAviso } from "@prisma/client";
 
 /** Só "é sua vez" e "proposta aceita / handoff" saem também no WhatsApp privado. */
-const TIPOS_WHATSAPP: ReadonlySet<TipoAviso> = new Set<TipoAviso>(["SUA_VEZ", "PROPOSTA_ACEITA", "HANDOFF"]);
+const TIPOS_WHATSAPP: ReadonlySet<TipoAviso> = new Set<TipoAviso>(["SUA_VEZ", "PROPOSTA_ACEITA", "HANDOFF", "FINANCEIRO"]);
 
 export function vaiPorWhatsapp(tipo: TipoAviso): boolean {
   return TIPOS_WHATSAPP.has(tipo);
@@ -14,10 +14,12 @@ export function vaiPorWhatsapp(tipo: TipoAviso): boolean {
 /** Para onde o aviso leva (caminho interno). Proposta → aba da proposta; handoff, check-in e troca de GP → o projeto; tarefa → o kanban interno. */
 export function hrefAviso(a: { tipo: TipoAviso; projetoId: string | null }): string | null {
   if (a.tipo === "LEMBRETE_GG") return "/gg/agenda";
+  if (a.tipo === "FINANCEIRO") return a.projetoId ? `/projetos/${a.projetoId}` : "/adm-fin/recorrencias";
   if (!a.projetoId) return null;
   if (a.tipo === "HANDOFF" || a.tipo === "CHECKIN_ATRASADO" || a.tipo === "GP_TROCADO") return `/projetos/${a.projetoId}`;
   if (a.tipo === "TAREFA_ATRIBUIDA") return `/projetos/${a.projetoId}/tarefas`;
   if (a.tipo === "EQUIPE_PROJETO") return `/projetos/${a.projetoId}/equipe`;
+  if (a.tipo === "CONTRATO") return `/projetos/${a.projetoId}/contrato`;
   return `/projetos/${a.projetoId}/proposta`;
 }
 
