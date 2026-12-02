@@ -41,7 +41,7 @@ const centavos = z.number().int().refine((n) => Math.abs(n) < 1e14, "valor alto 
 const metodo = z.enum(METODOS as [MetodoPagamento, ...MetodoPagamento[]]);
 const texto = (max: number) => z.string().trim().min(1).max(max);
 
-const lancamentoSchema = z.object({ data: dia, descricao: texto(200), valor: centavos.refine((n) => n !== 0, "valor zero"), categoria: texto(60), metodo, projetoId: id.nullable(), observacao: z.string().trim().max(500).nullable() });
+const lancamentoSchema = z.object({ data: dia, descricao: texto(200), valor: centavos.refine((n) => n !== 0, "valor zero"), categoria: texto(60), metodo, projetoId: id.nullable(), recorrenciaId: id.nullable().optional(), observacao: z.string().trim().max(500).nullable() });
 const recorrenciaSchema = z
   .object({ nome: texto(120), valor: centavos.refine((n) => n > 0, "valor positivo"), frequencia: z.enum(["MENSAL", "TRIMESTRAL", "ANUAL"]), dia: z.number().int().min(1).max(31), mes: z.number().int().min(1).max(12).nullable(), metodo, categoria: texto(60), responsavelId: id.nullable(), inicio: dia, fim: dia.nullable() })
   .refine((r) => r.frequencia === "MENSAL" || r.mes !== null, "informe o mês")
@@ -220,8 +220,9 @@ export async function criarLancamento(ator: Ator, dados: unknown): Promise<Resul
   if (!v.ok) return falha(v.erro);
   const d = v.d;
   if (d.projetoId && !(await db.projeto.findFirst({ where: { id: d.projetoId, deletadoEm: null }, select: { id: true } }))) return falha("Projeto não encontrado.");
+  if (d.recorrenciaId && !(await db.recorrencia.findUnique({ where: { id: d.recorrenciaId }, select: { id: true } }))) return falha("Recorrência não encontrada.");
   const l = await db.lancamento.create({
-    data: { data: instanteDoPrazo(d.data), descricao: d.descricao, valor: deCentavos(d.valor), categoria: d.categoria, metodo: d.metodo, status: "REALIZADO", projetoId: d.projetoId, observacao: d.observacao || null, criadoPorId: ator.id },
+    data: { data: instanteDoPrazo(d.data), descricao: d.descricao, valor: deCentavos(d.valor), categoria: d.categoria, metodo: d.metodo, status: "REALIZADO", projetoId: d.projetoId, recorrenciaId: d.recorrenciaId ?? null, observacao: d.observacao || null, criadoPorId: ator.id },
     select: { id: true },
   });
   return { ok: true, id: l.id };

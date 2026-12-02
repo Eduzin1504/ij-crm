@@ -7,7 +7,11 @@ import { filtroDaBusca } from "../filtro";
 
 export const dynamic = "force-dynamic";
 
-const cel = (v: string) => (/[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+/** Aspas quando precisa; texto começando com = + - @ ganha `'` (não vira fórmula na planilha). */
+function cel(v: string, numero = false): string {
+  const t = !numero && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
 
 /** CSV dos lançamentos realizados do filtro (separador `;`, decimal com vírgula: abre direto no Excel pt-BR). */
 export async function GET(req: Request): Promise<Response> {
@@ -20,7 +24,7 @@ export async function GET(req: Request): Promise<Response> {
   const { lancamentos } = await carregarBase();
   const linhas = lancamentos
     .filter((l) => l.dia >= de && l.dia <= ate && (!f.categoria || l.categoria === f.categoria))
-    .map((l) => [l.dia, l.descricao, l.projeto?.titulo ?? "", l.categoria, ROTULO_METODO[l.metodo], l.realizado ? "realizado" : "previsto", l.estorno ? "sim" : "", deCentavos(l.valor).replace(".", ",")].map(cel).join(";"));
+    .map((l) => [l.dia, l.descricao, l.projeto?.titulo ?? "", l.categoria, ROTULO_METODO[l.metodo], l.realizado ? "realizado" : "previsto", l.estorno ? "sim" : ""].map((v) => cel(v)).concat(cel(deCentavos(l.valor).replace(".", ","), true)).join(";"));
   const corpo = "﻿" + ["data;descricao;projeto;categoria;metodo;status;estorno;valor", ...linhas].join("\r\n");
   return new Response(corpo, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="lancamentos-${f.de}-a-${f.ate}.csv"`, "cache-control": "no-store" } });
 }

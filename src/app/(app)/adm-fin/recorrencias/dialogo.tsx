@@ -9,7 +9,7 @@ import { useAcao } from "@/components/gg/use-acao";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { lerValor } from "@/lib/admfin/financeiro";
-import { alternarRecorrenciaAction, salvarRecorrenciaAction } from "../acoes-financeiro";
+import { alternarRecorrenciaAction, criarLancamentoAction, salvarRecorrenciaAction } from "../acoes-financeiro";
 
 export type RecorrenciaForm = { id: string; nome: string; valor: number; frequencia: FrequenciaRecorrencia; dia: number; mes: number | null; metodo: MetodoPagamento; categoria: string; responsavelId: string | null; inicio: string; fim: string | null; ativo: boolean };
 type Opcoes = { metodos: { valor: MetodoPagamento; rotulo: string }[]; pessoas: { id: string; nome: string }[]; categorias: string[]; hoje: string };
@@ -162,6 +162,27 @@ export function AlternarRecorrencia({ id, ativo }: { id: string; ativo: boolean 
     <>
       <Button variant="ghost" size="xs" disabled={pendente} onClick={() => rodar(() => alternarRecorrenciaAction(id, !ativo), ativo ? "desativar" : "reativar")}>
         {ativo ? "Desativar" : "Reativar"}
+      </Button>
+      <MensagemErro falha={erro} />
+    </>
+  );
+}
+
+/** Pagou o gasto do mês: lançamento de saída ligado à recorrência (some dos previstos e dos lembretes do mês). */
+export function LancarRecorrencia({ r, hoje }: { r: Pick<RecorrenciaForm, "id" | "nome" | "valor" | "metodo" | "categoria">; hoje: string }) {
+  const { pendente, erro, rodar } = useAcao();
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="xs"
+        disabled={pendente}
+        onClick={() => {
+          if (confirm(`Lançar ${r.nome} pago hoje (R$ ${(r.valor / 100).toFixed(2).replace(".", ",")})?`))
+            rodar(() => criarLancamentoAction({ data: hoje, descricao: r.nome, valor: -r.valor, categoria: r.categoria, metodo: r.metodo, projetoId: null, recorrenciaId: r.id, observacao: null }), "lançar o pagamento");
+        }}
+      >
+        Lançar
       </Button>
       <MensagemErro falha={erro} />
     </>

@@ -5,11 +5,11 @@ import { ErroCarregamento } from "@/components/erro-carregamento";
 import { Barra, Secao, TD, TDN, Tabela } from "@/components/painel/secoes";
 import { PageHeader } from "@/components/shell/page-header";
 import { acessoAdmFin } from "@/lib/admfin/acesso";
-import { gastoRecorrenteMensal, proximaOcorrencia, situacaoParcela, type ParcelaCalc } from "@/lib/admfin/financeiro";
+import { gastoRecorrenteMensal, ocorrencias, proximaOcorrencia, ultimoDiaDoMes, situacaoParcela, type ParcelaCalc } from "@/lib/admfin/financeiro";
 import { CATEGORIAS_PADRAO, METODOS, ROTULO_METODO, carregarBase, projetosFinanceiro, usuariosAtivos } from "@/lib/admfin/servico";
 import { exigirUsuario } from "@/lib/auth/atual";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
-import { AlternarRecorrencia, DialogoRecorrencia } from "./dialogo";
+import { AlternarRecorrencia, DialogoRecorrencia, LancarRecorrencia } from "./dialogo";
 
 export const metadata = { title: "Recorrências · ADM-FIN" };
 
@@ -138,6 +138,7 @@ export default async function RecorrenciasPage() {
                     <td className={TDN}>{R(r.valor)}</td>
                     {acesso.edita ? (
                       <td className="px-2 py-1 text-right whitespace-nowrap">
+                        {ocorrencias(r, `${hoje.slice(0, 7)}-01`, `${hoje.slice(0, 7)}-${ultimoDiaDoMes(hoje.slice(0, 7))}`).length > 0 && !base.jaLancadas.has(`${r.id}|${hoje.slice(0, 7)}`) ? <LancarRecorrencia r={r} hoje={hoje} /> : null}
                         <DialogoRecorrencia atual={{ ...r, responsavelId: r.responsavel?.id ?? null }} opcoes={opcoes} />
                         <AlternarRecorrencia id={r.id} ativo={r.ativo} />
                       </td>

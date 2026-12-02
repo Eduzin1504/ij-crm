@@ -179,16 +179,20 @@ export async function responderRevisao(projetoId: string, lado: Area, aprovar: b
   const rev = await db.contratoRevisao.findFirst({ where: { contratoId: c.id, versao: c.versao, lado, parecer: "PENDENTE" } });
   if (!rev) return { ok: false, erro: "Não há revisão pendente desse lado." };
   const status = await db.$transaction(async (tx) => {
-    await tx.contratoRevisao.update({ where: { id: rev.id }, data: { parecer: aprovar ? "APROVADO" : "AJUSTE", comentario: texto || null, respondidoPorId: ator.id, respondidoEm: new Date() } });
+    // Condicional: se o ADM-FIN voltou a rascunho no meio, o parecer da versão antiga não vale mais.
+    const marcou = await tx.contratoRevisao.updateMany({ where: { id: rev.id, parecer: "PENDENTE" }, data: { parecer: aprovar ? "APROVADO" : "AJUSTE", comentario: texto || null, respondidoPorId: ator.id, respondidoEm: new Date() } });
+    const mesmo = { id: c.id, status: "EM_REVISAO" as const, versao: c.versao };
+    if (!marcou.count || !(await tx.contrato.count({ where: mesmo }))) return null;
     if (!aprovar) {
-      await tx.contrato.update({ where: { id: c.id }, data: { status: "RASCUNHO", versao: c.versao + 1, canetaId: rev.pedidoPorId } });
+      await tx.contrato.updateMany({ where: mesmo, data: { status: "RASCUNHO", versao: c.versao + 1, canetaId: rev.pedidoPorId } });
       return "RASCUNHO";
     }
     const pendentes = await tx.contratoRevisao.count({ where: { contratoId: c.id, versao: c.versao, parecer: { not: "APROVADO" } } });
     if (pendentes) return "EM_REVISAO";
-    await tx.contrato.update({ where: { id: c.id }, data: { status: "PRONTO_PARA_ASSINATURA" } });
+    await tx.contrato.updateMany({ where: mesmo, data: { status: "PRONTO_PARA_ASSINATURA" } });
     return "PRONTO_PARA_ASSINATURA";
   });
+  if (!status) return { ok: false, erro: "O contrato mudou enquanto você revisava. Recarregue a página." };
   const resumo = aprovar ? (status === "PRONTO_PARA_ASSINATURA" ? "aprovou; pronto para assinatura" : "aprovou") : "pediu ajuste";
   await emitirAvisos([{ usuarioId: rev.pedidoPorId, tipo: "CONTRATO" as const, titulo: `Contrato: ${ROTULO_AREA[lado]} ${resumo} em "${card.titulo}".`, projetoId }].filter((a) => a.usuarioId !== ator.id));
   return { ok: true };
@@ -214,25 +218,36 @@ export async function marcarEnviado(projetoId: string, para: string, ator: Ator)
  * Ganho com o valor do contrato). Card que já saiu de Vendas por outro caminho só ganha o PDF.
  * Depois: contrato ASSINADO e, se o projeto ainda não tem plano de pagamento, as parcelas do contrato.
  */
+const dataOk = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+
 export async function concluirAssinatura(projetoId: string, arquivo: { nome: string; bytes: Uint8Array }, ator: Ator): Promise<R<{ parcelas: number }>> {
   if (!(await acessoAdmFin(ator)).edita) return { ok: false, erro: SEM_EDICAO };
   const c = await db.contrato.findUnique({ where: { projetoId } });
   if (!c || !["PRONTO_PARA_ASSINATURA", "ENVIADO"].includes(c.status)) return { ok: false, erro: "O contrato precisa estar pronto para assinatura (ou enviado)." };
   const d = lerDados(c.estruturado);
+  // Trava antes do efeito colateral: só uma conclusão passa (duas submissões não anexam o PDF duas vezes).
+  const trava = await db.contrato.updateMany({ where: { id: c.id, status: c.status }, data: { status: "ASSINADO", assinadoEm: new Date(), canetaId: null } });
+  if (!trava.count) return { ok: false, erro: "O contrato mudou. Recarregue a página." };
+  const desfazer = () => db.contrato.update({ where: { id: c.id }, data: { status: c.status, assinadoEm: null, canetaId: c.canetaId } });
   const r = await marcarContratoAssinado(projetoId, { valorFechado: d.pagamento.valorTotal, arquivo }, ator);
   if (!r.ok) {
-    if (r.erro !== "PROJETO_FORA_DE_VENDAS") return { ok: false, erro: MENSAGEM_ERRO_CONTRATO[r.erro] };
+    if (r.erro !== "PROJETO_FORA_DE_VENDAS") {
+      await desfazer();
+      return { ok: false, erro: MENSAGEM_ERRO_CONTRATO[r.erro] };
+    }
     const a = await anexarPdfDoContrato(projetoId, arquivo, ator);
-    if (!a.ok) return { ok: false, erro: MENSAGEM_ERRO_CONTRATO[a.erro] };
+    if (!a.ok) {
+      await desfazer();
+      return { ok: false, erro: MENSAGEM_ERRO_CONTRATO[a.erro] };
+    }
   }
   const parcelas = await db.$transaction(async (tx) => {
-    await tx.contrato.update({ where: { id: c.id }, data: { status: "ASSINADO", assinadoEm: new Date(), canetaId: null } });
     if (await tx.parcela.count({ where: { projetoId } })) return 0;
     const linhas = d.pagamento.parcelas.map((p, i) => {
       const v = lerDinheiro(p.valor);
-      return { projetoId, numero: i + 1, valor: v.ok && v.valor ? v.valor : "0", vencimento: p.data ? new Date(`${p.data}T00:00:00Z`) : null, marco: p.data ? null : p.marco.trim() || null, metodo: d.pagamento.metodo };
+      return { projetoId, numero: i + 1, valor: v.ok && v.valor ? v.valor : "0", vencimento: dataOk(p.data) ? new Date(`${p.data}T00:00:00Z`) : null, marco: dataOk(p.data) ? null : p.marco.trim() || null, metodo: d.pagamento.metodo };
     });
-    await tx.parcela.createMany({ data: linhas });
+    await tx.parcela.createMany({ data: linhas, skipDuplicates: true });
     return linhas.length;
   });
   return { ok: true, parcelas };
