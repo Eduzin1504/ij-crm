@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EMAIL_TEMPO_LIMITE_MS, configEmail, emailConfigurado, enviarEmail, type Transporte } from "./enviar";
+import { EMAIL_TEMPO_LIMITE_MS, configEmail, emailConfigurado, enviarEmail, opcoesSmtp, type Transporte } from "./enviar";
 
 const ENV = {
   SMTP_HOST: "smtp.exemplo.com",
@@ -80,5 +80,17 @@ describe("enviarEmail", () => {
     const p = enviarEmail(MSG, { transporte: t, env: ENV });
     await vi.advanceTimersByTimeAsync(EMAIL_TEMPO_LIMITE_MS);
     expect(await p).toEqual({ ok: false, motivo: "FALHA" });
+  });
+});
+
+describe("opcoesSmtp", () => {
+  it("587 exige STARTTLS: sem ele não manda senha nem link em texto puro", () => {
+    const o = opcoesSmtp(configEmail(ENV)!);
+    expect(o).toMatchObject({ host: "smtp.exemplo.com", port: 587, secure: false, requireTLS: true });
+  });
+
+  it("465 já nasce em TLS", () => {
+    const o = opcoesSmtp(configEmail({ ...ENV, SMTP_PORT: "465" } as NodeJS.ProcessEnv)!);
+    expect(o).toMatchObject({ port: 465, secure: true, requireTLS: false });
   });
 });

@@ -30,16 +30,27 @@ export function emailConfigurado(env: NodeJS.ProcessEnv = process.env): boolean 
   return configEmail(env) !== null;
 }
 
-function transporteSmtp(cfg: ConfigEmail): Transporte {
-  return nodemailer.createTransport({
+/**
+ * Opções do transporte. Fora da 465 (TLS desde o início) a conexão tem de subir para TLS com
+ * STARTTLS (`requireTLS`): sem isso, um servidor que não o anuncie (ou alguém no meio do caminho)
+ * faria a senha do SMTP e o link do convite trafegarem em texto puro.
+ */
+export function opcoesSmtp(cfg: ConfigEmail) {
+  const tlsDireto = cfg.porta === 465;
+  return {
     host: cfg.host,
     port: cfg.porta,
-    secure: cfg.porta === 465, // 587/2525 sobem para TLS com STARTTLS
+    secure: tlsDireto,
+    requireTLS: !tlsDireto,
     auth: { user: cfg.usuario, pass: cfg.senha },
     connectionTimeout: EMAIL_TEMPO_LIMITE_MS,
     greetingTimeout: EMAIL_TEMPO_LIMITE_MS,
     socketTimeout: EMAIL_TEMPO_LIMITE_MS,
-  });
+  };
+}
+
+function transporteSmtp(cfg: ConfigEmail): Transporte {
+  return nodemailer.createTransport(opcoesSmtp(cfg));
 }
 
 /** Cabeçalho numa linha só: quebra de linha em assunto/destinatário é injeção de cabeçalho. */
