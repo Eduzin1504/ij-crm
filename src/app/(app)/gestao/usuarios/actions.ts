@@ -8,6 +8,7 @@ import { adicionarPosicaoAoUsuario, cadastrarPessoa, definirAdministrador, encer
 import { descreverConta } from "@/lib/gg/modelo";
 import { MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
 import { MENSAGEM_REDEFINICAO, gerarLinkRedefinicao } from "@/lib/auth/redefinicao";
+import { linkConvite } from "@/lib/auth/link";
 import { desligarGoogle, type ErroDesligarGoogle } from "@/lib/auth/google-login";
 import { comTratamentoForm } from "@/lib/erros/registrar";
 import { normalizarEmail } from "@/lib/normalizacao";
@@ -86,16 +87,6 @@ const conviteSchema = z.object({
   // O texto "Conta no CRM: …" que a tela mostrava: se a conta gravada for outra, o serviço pede confirmação.
   previa: z.string().max(200).optional(),
 });
-
-function linkConvite(token: string, caminho: "convite" | "redefinir" = "convite"): string {
-  const base = process.env.APP_URL?.replace(/\/+$/, "");
-  if (!base) {
-    // Fail-closed em produção (§4.6): link errado = convite inutilizável em silêncio.
-    if (process.env.NODE_ENV === "production") throw new Error("APP_URL não configurada");
-    return `http://localhost:3000/${caminho}/${token}`;
-  }
-  return `${base}/${caminho}/${token}`;
-}
 
 /** Link de redefinição de senha (GAB-43): 1 h, uso único, mostrado uma vez. Gestor não gera para admin. */
 export async function gerarLinkRedefinicaoAction(usuarioId: string): Promise<EstadoConvite> {
