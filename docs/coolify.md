@@ -50,6 +50,11 @@ produção atual. Não existe mais deploy automático via AWS/SSM.
    `GOOGLE_DOMINIOS_PERMITIDOS=sou.inteli.edu.br` (padrão do compose). URI de
    redirecionamento no Google Cloud: `<APP_URL>/api/auth/google/callback`. Passo a
    passo: runbook §14.
+   Email dos convites (opcional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USUARIO`,
+   `SMTP_SENHA` e `EMAIL_REMETENTE`. Hoje o provedor é a Brevo
+   (`smtp-relay.brevo.com`, porta `587`). Autorize o IP deste servidor na Brevo
+   (ela bloqueia IP desconhecido) e autentique o domínio do remetente (DKIM e
+   DMARC no DNS). Sem essas variáveis o cadastro mostra o link na tela.
 8. Carregue o Compose e faça o deploy com build das imagens `app` e `migrate`.
    Ambos devem vir do mesmo commit. Os serviços Evolution, PostgreSQL da
    Evolution e Redis são iniciados pelo Compose.

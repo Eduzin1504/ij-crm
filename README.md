@@ -80,6 +80,14 @@ sem dependência nova: `src/lib/auth/google.ts`, rotas `/api/auth/google` e
   404) e `GOOGLE_DOMINIOS_PERMITIDOS`. Passo a passo no Google Cloud: runbook §14. URI de
   redirecionamento: `<APP_URL>/api/auth/google/callback` (dev: `http://localhost:3000/api/auth/google/callback`).
 
+### Email (convites)
+
+Opcional. Com `SMTP_HOST`, `SMTP_USUARIO`, `SMTP_SENHA` e `EMAIL_REMETENTE` definidos (`SMTP_PORT`
+padrão `587`), o cadastro manda o convite por email; sem eles, mostra o link na tela, como antes.
+SMTP genérico (`src/lib/email/enviar.ts`): hoje Brevo (`smtp-relay.brevo.com`), trocar de provedor é
+trocar variável. O envio nunca desfaz o cadastro: se falhar (10 s de limite), a tela avisa e mostra
+o link. O provedor precisa autorizar o IP do servidor e o domínio do remetente precisa de DKIM/DMARC.
+
 ### Papéis, áreas e cargos
 
 Regra pura em `src/lib/auth/papeis.ts` (quem pode o quê) e `src/lib/auth/areas.ts` (de que lado é e
