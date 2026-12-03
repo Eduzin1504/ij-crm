@@ -88,3 +88,34 @@ describe("editar usuário (GAB-107)", () => {
     expect(screen.queryByLabelText("Papel")).toBeNull();
   });
 });
+
+
+describe("reemitir convite com email", () => {
+  const pendente = usuario({ id: "v", papel: "VENDEDOR", convitePendente: true, semSenha: true });
+  const montar = () => render(<TabelaUsuarios ator={{ id: "g", papel: "GESTOR" }} googleAtivo={false} usuarios={[pendente]} />);
+
+  it("email enviado: avisa para quem foi e deixa o link atrás de 'Mostrar link'", async () => {
+    acoes.reemitirConviteAction.mockResolvedValueOnce({ link: "https://crm/convite/x", expiraEm: new Date().toISOString(), email: "v@sou.inteli.edu.br", emailEnviado: true } as never);
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Reemitir convite" }));
+    expect(await screen.findByText(/Convite enviado para/)).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("https://crm/convite/x")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar link" }));
+    expect(screen.getByDisplayValue("https://crm/convite/x")).toBeInTheDocument();
+  });
+
+  it("email falhou: aviso e link à vista", async () => {
+    acoes.reemitirConviteAction.mockResolvedValueOnce({ link: "https://crm/convite/x", expiraEm: new Date().toISOString(), email: "v@sou.inteli.edu.br", emailEnviado: false } as never);
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Reemitir convite" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Não deu para enviar o email");
+    expect(screen.getByDisplayValue("https://crm/convite/x")).toBeInTheDocument();
+  });
+
+  it("email desligado: só o link, como antes", async () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Reemitir convite" }));
+    expect(await screen.findByDisplayValue("https://crm/convite/x")).toBeInTheDocument();
+    expect(screen.queryByText(/Convite enviado/)).toBeNull();
+  });
+});

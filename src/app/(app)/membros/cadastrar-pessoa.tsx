@@ -15,12 +15,14 @@ import { ConvidarDialog } from "@/app/(app)/gestao/usuarios/convidar-dialog";
 export function CadastrarPessoa({
   papelAtor,
   googleAtivo,
+  emailAtivo = false,
   posicoes,
   posicaoInicial,
   hrefAoFechar,
 }: {
   papelAtor: Papel;
   googleAtivo: boolean;
+  emailAtivo?: boolean;
   posicoes: { areas: AreaPosicoes[]; temAreaGG: boolean };
   posicaoInicial: string | null;
   hrefAoFechar: string;
@@ -38,5 +40,5 @@ export function CadastrarPessoa({
     setPosicao(null);
   }
 
-  return <ConvidarDialog papelAtor={papelAtor} googleAtivo={googleAtivo} posicoes={posicoes} posicaoInicial={posicao} aberto={aberto} onAbertoChange={mudar} rotuloGatilho="Cadastrar pessoa" />;
+  return <ConvidarDialog papelAtor={papelAtor} googleAtivo={googleAtivo} emailAtivo={emailAtivo} posicoes={posicoes} posicaoInicial={posicao} aberto={aberto} onAbertoChange={mudar} rotuloGatilho="Cadastrar pessoa" />;
 }

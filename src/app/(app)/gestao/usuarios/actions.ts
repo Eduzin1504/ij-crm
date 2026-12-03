@@ -9,6 +9,8 @@ import { descreverConta } from "@/lib/gg/modelo";
 import { MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
 import { MENSAGEM_REDEFINICAO, gerarLinkRedefinicao } from "@/lib/auth/redefinicao";
 import { linkConvite } from "@/lib/auth/link";
+import { enviarConvite } from "@/lib/auth/enviar-convite";
+import { db } from "@/lib/db";
 import { desligarGoogle, type ErroDesligarGoogle } from "@/lib/auth/google-login";
 import { comTratamentoForm } from "@/lib/erros/registrar";
 import { normalizarEmail } from "@/lib/normalizacao";
@@ -47,7 +49,8 @@ export type Homonimo = { id: string; nome: string };
  * muda o papel; a tela mostra e só segue com confirmação explícita. `conta`: como a conta ficou.
  */
 export type EstadoConvite =
-  | { erro?: string; link?: string; expiraEm?: string; email?: string; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string }
+  // `emailEnviado`: o convite saiu por email? Ausente = email desligado (a tela mostra só o link, como antes).
+  | { erro?: string; link?: string; expiraEm?: string; email?: string; emailEnviado?: boolean; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string }
   | undefined;
 
 function falha(r: FalhaCadastro): { erro: string; homonimos?: Homonimo[]; confirmarConta?: ContaAConfirmar } {
@@ -80,7 +83,7 @@ function confirmacaoDoForm(form: FormData) {
 const conviteSchema = z.object({
   nome: z.string().trim().min(2, "Nome muito curto."),
   email: z.string().trim().min(3),
-  telefone: z.string().trim().optional(),
+  // WhatsApp não vem mais do cadastro: a própria pessoa informa no primeiro acesso (/bem-vindo).
   // "" = sem posição (campo opcional).
   posicaoId: z.string().max(64).optional(),
   administrador: z.boolean(),
@@ -106,7 +109,6 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
     const parsed = conviteSchema.safeParse({
       nome: form.get("nome"),
       email: form.get("email"),
-      telefone: form.get("telefone") ?? undefined,
       posicaoId: form.get("posicaoId") ?? undefined,
       administrador: form.get("administrador") === "1",
       previa: form.get("previaConta") || undefined,
@@ -118,11 +120,15 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
     revalidatePath("/gestao/usuarios");
     revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    // Conta já gravada: o email não desfaz nada. `null` = email desligado; a tela mostra o link.
+    const email = normalizarEmail(parsed.data.email) ?? parsed.data.email;
+    const enviado = await enviarConvite({ nome: parsed.data.nome, email, token: r.token });
     // Com o Google configurado a pessoa já entra com este email; o link fica como alternativa.
     return {
       link: linkConvite(r.token),
       expiraEm: r.expiraEm.toISOString(),
-      email: normalizarEmail(parsed.data.email) ?? parsed.data.email,
+      email,
+      ...(enviado !== null ? { emailEnviado: enviado } : {}),
       conta: descreverConta(r.conta),
       ...(r.fichaLigada ? { fichaLigada: r.fichaLigada } : {}),
     };
@@ -135,7 +141,11 @@ export async function reemitirConviteAction(usuarioId: string): Promise<EstadoCo
     const r = await reemitirConvite(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
     revalidatePath("/gestao/usuarios");
-    return { link: linkConvite(r.token), expiraEm: r.expiraEm.toISOString() };
+    // Email só para quem nunca entrou com Google: para quem já entra, este botão é "Gerar link para
+    // definir senha" e o texto de boas-vindas do convite não cabe.
+    const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { nome: true, email: true, googleSub: true } });
+    const enviado = u && u.googleSub === null ? await enviarConvite({ nome: u.nome, email: u.email, token: r.token }) : null;
+    return { link: linkConvite(r.token), expiraEm: r.expiraEm.toISOString(), ...(enviado !== null && u ? { email: u.email, emailEnviado: enviado } : {}) };
   });
 }
 

@@ -27,6 +27,7 @@ const SEM_POSICOES: Posicoes = { areas: [], temAreaGG: false };
 export function ConvidarDialog({
   papelAtor,
   googleAtivo = false,
+  emailAtivo = false,
   posicoes = SEM_POSICOES,
   posicaoInicial = null,
   aberto: abertoControlado,
@@ -35,6 +36,8 @@ export function ConvidarDialog({
 }: {
   papelAtor: Papel;
   googleAtivo?: boolean;
+  /** Email configurado (`emailConfigurado()`): o cadastro manda o convite sozinho. */
+  emailAtivo?: boolean;
   posicoes?: Posicoes;
   posicaoInicial?: string | null;
   aberto?: boolean;
@@ -63,12 +66,14 @@ export function ConvidarDialog({
         <DialogHeader>
           <DialogTitle>{googleAtivo ? "Cadastrar pessoa" : "Convidar pessoa"}</DialogTitle>
           <DialogDescription>
-            {googleAtivo
-              ? "Depois de salvar, a pessoa já entra com a conta Google deste email. Não precisa mandar link."
-              : "Você recebe um link para mandar por WhatsApp ou email. Vale 7 dias."}
+            {emailAtivo
+              ? "A pessoa recebe o acesso por email. No primeiro acesso ela confere o nome e informa o WhatsApp."
+              : googleAtivo
+                ? "Depois de salvar, a pessoa já entra com a conta Google deste email. Não precisa mandar link."
+                : "Você recebe um link para mandar por WhatsApp ou email. Vale 7 dias."}
           </DialogDescription>
         </DialogHeader>
-        <CorpoConvite key={`${iteracao}-${posicaoInicial ?? ""}`} papelAtor={papelAtor} googleAtivo={googleAtivo} posicoes={posicoes} posicaoInicial={posicaoInicial} onFechar={() => mudarAberto(false)} />
+        <CorpoConvite key={`${iteracao}-${posicaoInicial ?? ""}`} papelAtor={papelAtor} googleAtivo={googleAtivo} emailAtivo={emailAtivo} posicoes={posicoes} posicaoInicial={posicaoInicial} onFechar={() => mudarAberto(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -86,12 +91,14 @@ function previaDaConta(o: OpcaoPosicao | null, administrador: boolean): string {
 export function CorpoConvite({
   papelAtor,
   googleAtivo,
+  emailAtivo = false,
   posicoes = SEM_POSICOES,
   posicaoInicial = null,
   onFechar,
 }: {
   papelAtor: Papel;
   googleAtivo: boolean;
+  emailAtivo?: boolean;
   posicoes?: Posicoes;
   posicaoInicial?: string | null;
   onFechar: () => void;
@@ -120,6 +127,15 @@ export function CorpoConvite({
     startTransition(() => action(f));
   }
 
+  // Email ligado: o servidor diz se o convite saiu (`emailEnviado`); o link fica como plano B.
+  if (estado?.link && estado.emailEnviado !== undefined)
+    return (
+      <div className="space-y-4">
+        {estado.fichaLigada ? <NotaFichaLigada ficha={estado.fichaLigada} /> : null}
+        {estado.conta ? <NotaConta conta={estado.conta} /> : null}
+        <ConviteEnviado enviado={estado.emailEnviado} email={estado.email} link={estado.link} expiraEm={estado.expiraEm} onFechar={onFechar} />
+      </div>
+    );
   if (estado?.link && googleAtivo)
     return <CadastroComGoogle email={estado.email} link={estado.link} expiraEm={estado.expiraEm} fichaLigada={estado.fichaLigada} conta={estado.conta} onFechar={onFechar} />;
   if (estado?.link)
@@ -149,10 +165,6 @@ export function CorpoConvite({
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" required />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="telefone">WhatsApp (DDD + número)</Label>
-        <Input id="telefone" name="telefone" placeholder="11 99999-8888" inputMode="tel" />
       </div>
       <CampoPosicao areas={posicoes.areas} temAreaGG={posicoes.temAreaGG} onEscolher={setPosicao} posicaoInicial={posicaoInicial} />
       <p className="-mt-2 text-xs text-fg-faint" aria-live="polite">
@@ -197,7 +209,7 @@ export function CorpoConvite({
         </p>
       ) : null}
       <Button type="submit" className="w-full" disabled={pendente}>
-        {pendente ? "Salvando…" : googleAtivo ? "Cadastrar" : "Gerar link de convite"}
+        {pendente ? "Salvando…" : emailAtivo ? "Cadastrar e enviar convite" : googleAtivo ? "Cadastrar" : "Gerar link de convite"}
       </Button>
     </form>
   );
@@ -257,6 +269,43 @@ function CadastroComGoogle({
         </Button>
         <Button variant="outline" onClick={() => setMostrarLink(true)}>
           Mostrar link de convite
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Resultado com email ligado (cadastro e reenvio). Saiu: confirma para quem foi e guarda o link
+ * atrás de "Mostrar link". Não saiu: avisa e mostra o link, para quem cadastra mandar à mão.
+ */
+export function ConviteEnviado({ enviado, email, link, expiraEm, onFechar }: { enviado: boolean; email?: string; link: string; expiraEm?: string; onFechar: () => void }) {
+  const [mostrarLink, setMostrarLink] = useState(false);
+  if (!enviado)
+    return (
+      <div className="space-y-4">
+        <p role="alert" className="rounded-lg border border-warn/50 bg-muted p-3 text-sm">
+          Não deu para enviar o email. Mande o link você mesmo.
+        </p>
+        <LinkGerado link={link} expiraEm={expiraEm} onFechar={onFechar} />
+      </div>
+    );
+  if (mostrarLink) return <LinkGerado link={link} expiraEm={expiraEm} onFechar={onFechar} aviso="Mostrado só uma vez. É o mesmo link que foi no email." />;
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border bg-muted p-3 text-sm">
+        <p className="eyebrow mb-1">convite enviado</p>
+        <p>
+          Convite enviado para {email ? <span className="font-mono text-fg-soft">{email}</span> : "a pessoa"}. No primeiro acesso ela confere o nome e informa o WhatsApp.
+        </p>
+      </div>
+      <p className="text-xs text-fg-faint">O email não chegou? Confira o spam ou mostre o link para mandar por outro canal (aparece uma vez só).</p>
+      <div className="flex gap-2">
+        <Button onClick={onFechar} className="flex-1">
+          Fechar
+        </Button>
+        <Button variant="outline" onClick={() => setMostrarLink(true)}>
+          Mostrar link
         </Button>
       </div>
     </div>

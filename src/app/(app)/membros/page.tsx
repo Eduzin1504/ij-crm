@@ -10,6 +10,7 @@ import { temPapelMinimo } from "@/lib/auth/papeis";
 import { hrefMembros, lerVisao, podeCadastrarPessoa, type Visao } from "@/lib/gg/membros";
 import { carregarBase, ehEditorGG } from "@/lib/gg/organizacao";
 import { AcoesMembros } from "./acoes-membros";
+import { emailConfigurado } from "@/lib/email/enviar";
 import { CadastrarPessoa } from "./cadastrar-pessoa";
 import { ListaMembros } from "./lista";
 import { Organograma } from "./organograma";
@@ -59,6 +60,7 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
                   key={cadastrar ?? ""}
                   papelAtor={ator.papel}
                   googleAtivo={googleConfigurado()}
+                  emailAtivo={emailConfigurado()}
                   posicoes={posicoes}
                   posicaoInicial={cadastrar}
                   hrefAoFechar={hrefMembros({ visao, ...params })}

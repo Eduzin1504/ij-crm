@@ -4,6 +4,7 @@ import { googleConfigurado } from "@/lib/auth/google";
 import { podeGerarRedefinicao } from "@/lib/auth/papeis";
 import { listarUsuarios } from "@/lib/auth/usuarios";
 import { ocupacoesPorConta, opcoesDePosicao } from "@/lib/auth/cadastro";
+import { emailConfigurado } from "@/lib/email/enviar";
 import { carregarBase } from "@/lib/gg/organizacao";
 import { ConvidarDialog } from "./convidar-dialog";
 import { TabelaUsuarios } from "./tabela-usuarios";
@@ -27,7 +28,7 @@ export default async function UsuariosPage() {
         eyebrow="gestão · usuários"
         title="Usuários"
         description="Quem acessa o CRM, qual telefone liga a pessoa às mensagens do grupo e a posição dela na IJ. O cadastro aqui também cria (ou liga) o membro no G&G."
-        actions={<ConvidarDialog papelAtor={ator.papel} googleAtivo={googleAtivo} posicoes={posicoes} />}
+        actions={<ConvidarDialog papelAtor={ator.papel} googleAtivo={googleAtivo} emailAtivo={emailConfigurado()} posicoes={posicoes} />}
       />
       {pedidos.length > 0 ? (
         <section className="mb-6 rounded-xl border border-l-2 border-border border-l-danger bg-surface p-4">
