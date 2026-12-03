@@ -38,6 +38,8 @@ describe("criarConvite", () => {
     expect(u.email).toBe("joao@ij.test");
     expect(u.telefoneWhatsapp).toBe("+5511999998888");
     expect(u.senhaHash).toBeNull();
+    // Conta convidada nasce sem perfil confirmado: passa pela tela de primeiro acesso.
+    expect(u.perfilConfirmadoEm).toBeNull();
     expect(u.conviteTokenHash).not.toBe(r.token);
     expect(r.token).toHaveLength(64);
   });
@@ -490,5 +492,22 @@ describe("migração 20261030120000_areas_cargos (backfill)", () => {
     expect(await area(a.id)).toBeNull();
     expect(await area(vis.id)).toBeNull();
     expect(await area(gv.id)).toBe("PROJETOS");
+  });
+});
+
+describe("perfil confirmado (primeiro acesso)", () => {
+  it("conta criada fora do convite já nasce confirmada e a sessão traz o campo", async () => {
+    const a = await admin();
+    expect(a.perfilConfirmadoEm).toBeInstanceOf(Date);
+    const s = await obterUsuarioDaSessao(await criarSessao(a.id));
+    expect(s?.perfilConfirmadoEm).toBeInstanceOf(Date);
+  });
+
+  it("conta convidada: a sessão traz null", async () => {
+    const a = await admin();
+    const r = await criarConvite({ nome: "Nova", email: "nova@ij.test", papel: "VENDEDOR" }, a);
+    if (!r.ok) throw new Error("convite");
+    const s = await obterUsuarioDaSessao(await criarSessao(r.usuarioId));
+    expect(s?.perfilConfirmadoEm).toBeNull();
   });
 });

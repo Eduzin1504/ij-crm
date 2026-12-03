@@ -23,7 +23,7 @@ async function main() {
   const senhaHash = await gerarHashSenha(senha);
   const u = await prisma.usuario.upsert({
     where: { email },
-    update: { nome, papel: "ADMIN", ativo: true, senhaHash, conviteTokenHash: null, conviteExpiraEm: null },
+    update: { nome, papel: "ADMIN", ativo: true, senhaHash, conviteTokenHash: null, conviteExpiraEm: null, perfilConfirmadoEm: new Date() },
     create: { nome, email, papel: "ADMIN", ativo: true, senhaHash },
     select: { id: true, email: true },
   });

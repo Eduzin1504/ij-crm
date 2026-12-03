@@ -111,6 +111,7 @@ export async function criarConvite(
         areaEntrada,
         telefoneWhatsapp: tel.telefone,
         senhaHash: null,
+        perfilConfirmadoEm: null, // passa pela tela de primeiro acesso
         conviteTokenHash: convite.hash,
         conviteExpiraEm: convite.expiraEm,
       },

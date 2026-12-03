@@ -20,6 +20,8 @@ export type UsuarioSessao = {
   areaEntrada: AreaEntrada | null;
   /** `atualizado_em` da foto em ms (cache-bust da URL); null/ausente = sem foto → iniciais. */
   fotoEm?: number | null;
+  /** null = conta convidada que ainda não passou por /bem-vindo (o layout de `(app)` redireciona). Ausente = confirmado. */
+  perfilConfirmadoEm?: Date | null;
 };
 
 /** O cookie carrega o valor em claro; o banco guarda só o sha256 (dump ≠ sessão viva). */
@@ -50,14 +52,14 @@ export async function obterUsuarioDaSessao(valor: string, agora: Date = new Date
       expiraEm: true,
       ultimoUsoEm: true,
       usuario: {
-        select: { id: true, nome: true, email: true, papel: true, area: true, cargos: true, areaEntrada: true, ativo: true, foto: { select: { atualizadoEm: true } } },
+        select: { id: true, nome: true, email: true, papel: true, area: true, cargos: true, areaEntrada: true, ativo: true, perfilConfirmadoEm: true, foto: { select: { atualizadoEm: true } } },
       },
     },
   });
   if (!s || s.expiraEm.getTime() <= agora.getTime() || !s.usuario.ativo) return null;
   await tocarSessao(id, s.ultimoUsoEm, agora);
   const u = s.usuario;
-  return { id: u.id, nome: u.nome, email: u.email, papel: u.papel, area: u.area, cargos: u.cargos, areaEntrada: u.areaEntrada, fotoEm: u.foto?.atualizadoEm.getTime() ?? null };
+  return { id: u.id, nome: u.nome, email: u.email, papel: u.papel, area: u.area, cargos: u.cargos, areaEntrada: u.areaEntrada, fotoEm: u.foto?.atualizadoEm.getTime() ?? null, perfilConfirmadoEm: u.perfilConfirmadoEm };
 }
 
 /**
