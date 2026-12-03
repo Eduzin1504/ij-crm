@@ -15,7 +15,7 @@ import { descreverConta } from "@/lib/gg/modelo";
 import { areaDeEntrada } from "@/lib/auth/visibilidade";
 import { ROTULO_PAPEL, podeAtribuirPapel, podeGerarRedefinicao } from "@/lib/auth/papeis";
 import { alternarAtivoAction, desligarGoogleAction, editarUsuarioAction, gerarLinkRedefinicaoAction, reemitirConviteAction, type EstadoConvite } from "./actions";
-import { LinkGerado } from "./convidar-dialog";
+import { ConviteEnviado, LinkGerado } from "./convidar-dialog";
 import { ConfirmarConta } from "./confirmar-conta";
 import { PosicoesUsuario } from "./posicoes-usuario";
 import type { AreaPosicoes, OcupacaoDaConta } from "@/lib/auth/cadastro";
@@ -239,7 +239,11 @@ export function TabelaUsuarios({
           <DialogHeader>
             <DialogTitle>Convite reemitido</DialogTitle>
           </DialogHeader>
-          {reemitido?.link ? <LinkGerado link={reemitido.link} expiraEm={reemitido.expiraEm} onFechar={() => setReemitido(undefined)} /> : null}
+          {reemitido?.link && reemitido.emailEnviado !== undefined ? (
+            <ConviteEnviado enviado={reemitido.emailEnviado} email={reemitido.email} link={reemitido.link} expiraEm={reemitido.expiraEm} onFechar={() => setReemitido(undefined)} />
+          ) : reemitido?.link ? (
+            <LinkGerado link={reemitido.link} expiraEm={reemitido.expiraEm} onFechar={() => setReemitido(undefined)} />
+          ) : null}
         </DialogContent>
       </Dialog>
 

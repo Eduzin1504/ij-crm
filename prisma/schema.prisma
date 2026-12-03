@@ -192,6 +192,9 @@ model Usuario {
   ativo                Boolean      @default(true)
   conviteTokenHash     String?      @unique @map("convite_token_hash") // sha256 do token; nunca o token em claro
   conviteExpiraEm      DateTime?    @map("convite_expira_em")
+  // Primeiro acesso: null = conta convidada que ainda não conferiu nome/WhatsApp em /bem-vindo.
+  // Só `criarConvite` grava null; qualquer outra criação (seed, script de admin) já nasce confirmada.
+  perfilConfirmadoEm DateTime? @default(now()) @map("perfil_confirmado_em")
   // Esqueci a senha (GAB-43): pedido visível ao gestor; link gerado por ele (só o hash, 1 h, uso único).
   redefinicaoPedidaEm  DateTime?    @map("redefinicao_pedida_em")
   redefinicaoTokenHash String?      @unique @map("redefinicao_token_hash")

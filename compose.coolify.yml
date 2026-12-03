@@ -69,6 +69,13 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Só contas Google destes domínios (vírgula). Vazio cai no padrão; "*" = qualquer domínio.
       GOOGLE_DOMINIOS_PERMITIDOS: ${GOOGLE_DOMINIOS_PERMITIDOS:-sou.inteli.edu.br}
+      # Email dos convites (SMTP genérico; hoje Brevo). Sem host/usuário/senha/remetente fica desligado
+      # e o cadastro mostra o link na tela. O provedor precisa autorizar o IP deste servidor.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_SENHA: ${SMTP_SENHA:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
       # GAB-84: onde o app grava os anexos. Tem de ser o ponto de montagem do volume abaixo.
       ANEXOS_DIR: /data/anexos
     networks: [coolify, rede-whatsapp]

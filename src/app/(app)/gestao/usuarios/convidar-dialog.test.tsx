@@ -212,14 +212,15 @@ describe("cadastro: homônimo e ficha ligada", () => {
     fireEvent.submit(screen.getByRole("button", { name: "Cadastrar" }).closest("form")!);
     await waitFor(() => expect(acoes.criarConviteAction).toHaveBeenCalledTimes(2));
     expect((acoes.criarConviteAction.mock.calls[1][1] as FormData).get("posicaoId")).toBe("p_mv");
-    // Na confirmação do homônimo, troca o telefone antes: vai o form atual, não o do envio anterior.
+    // Na confirmação do homônimo, troca o email antes: vai o form atual, não o do envio anterior.
     await screen.findByRole("button", { name: "Ligar a ele e salvar" });
-    fireEvent.change(screen.getByLabelText("WhatsApp (DDD + número)"), { target: { value: "11 98888-7777" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana.nova@ij.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Ligar a ele e salvar" }));
     await waitFor(() => expect(acoes.criarConviteAction).toHaveBeenCalledTimes(3));
     const terceiro = acoes.criarConviteAction.mock.calls[2][1] as FormData;
     expect(terceiro.get("ligarMembroId")).toBe("m1");
-    expect(terceiro.get("telefone")).toBe("11 98888-7777");
+    expect(terceiro.get("email")).toBe("ana.nova@ij.test");
+    expect(terceiro.get("telefone")).toBeNull();
     expect(terceiro.get("posicaoId")).toBe("p_mv");
     expect(terceiro.get("papel")).toBeNull();
   });
@@ -284,5 +285,54 @@ describe("cadastro aberto por um cargo vago (posicaoInicial)", () => {
     const { dados } = abrirEm("p_sumiu");
     expect(sel("Área da IJ").value).toBe("");
     expect(dados().get("posicaoId")).toBe("");
+  });
+});
+
+
+describe("cadastro: convite por email", () => {
+  const corpo = (emailAtivo: boolean, googleAtivo = true) => render(<CorpoConvite papelAtor="GESTOR" googleAtivo={googleAtivo} emailAtivo={emailAtivo} posicoes={{ areas: AREAS, temAreaGG: true }} onFechar={() => {}} />);
+  async function salvar(resposta: unknown, emailAtivo = true, googleAtivo = true) {
+    acoes.criarConviteAction.mockReset();
+    acoes.criarConviteAction.mockResolvedValueOnce(resposta);
+    const r = corpo(emailAtivo, googleAtivo);
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana Souza" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@ij.test" } });
+    fireEvent.submit(r.container.querySelector("form")!);
+    await waitFor(() => expect(acoes.criarConviteAction).toHaveBeenCalled());
+    return r;
+  }
+
+  it("o formulário pede nome, email e posição; WhatsApp fica com a própria pessoa", () => {
+    const r = corpo(true);
+    expect(screen.queryByLabelText(/WhatsApp/)).toBeNull();
+    expect(new FormData(r.container.querySelector("form")!).get("telefone")).toBeNull();
+    expect(screen.getByLabelText("Nome")).toBeTruthy();
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(screen.getByLabelText("Área da IJ")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cadastrar e enviar convite" })).toBeTruthy();
+  });
+
+  it("email enviado: confirma o envio e guarda o link atrás de 'Mostrar link'", async () => {
+    await salvar({ link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test", emailEnviado: true, conta: "Visualizador (só leitura)" });
+    expect(await screen.findByText(/Convite enviado para/)).toBeTruthy();
+    expect(screen.getByText("ana@ij.test")).toBeTruthy();
+    expect(screen.queryByDisplayValue("https://crm/convite/abc")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar link" }));
+    expect(screen.getByDisplayValue("https://crm/convite/abc")).toBeTruthy();
+  });
+
+  it("email falhou: avisa e já mostra o link", async () => {
+    await salvar({ link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test", emailEnviado: false });
+    expect((await screen.findByRole("alert")).textContent).toContain("Não deu para enviar o email. Mande o link você mesmo.");
+    expect(screen.getByDisplayValue("https://crm/convite/abc")).toBeTruthy();
+  });
+
+  it("email desligado: telas de antes (Google: já pode entrar; sem Google: link)", async () => {
+    const { unmount } = await salvar({ link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test" }, false, true);
+    expect(await screen.findByText(/já pode entrar no CRM/)).toBeTruthy();
+    expect(screen.queryByText(/Convite enviado/)).toBeNull();
+    unmount();
+    await salvar({ link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test" }, false, false);
+    expect(await screen.findByDisplayValue("https://crm/convite/abc")).toBeTruthy();
   });
 });
