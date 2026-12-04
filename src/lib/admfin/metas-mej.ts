@@ -20,7 +20,7 @@ export const FONTES_MEJ = {
   membros_executando: { rotulo: "Membros executando projeto (% dos ativos)", formato: "PERCENTUAL" },
 } as const satisfies Record<string, { rotulo: string; formato: Formato }>;
 export type FonteMej = keyof typeof FONTES_MEJ;
-export const ehFonteMej = (f: string | null | undefined): f is FonteMej => !!f && f in FONTES_MEJ;
+export const ehFonteMej = (f: string | null | undefined): f is FonteMej => !!f && Object.hasOwn(FONTES_MEJ, f);
 
 /** Ponto de partida de um ano novo: os indicadores clássicos do MEJ, sem alvo (cada EJ define o seu). */
 export const METAS_PADRAO: { nome: string; formato: Formato; fonte: FonteMej }[] = [
@@ -47,13 +47,22 @@ export async function medirFonteMej(f: FonteMej, ano: number, agora = new Date()
   }
   if (f === "projetos_vendidos_ano") return db.projeto.count({ where: { deletadoEm: null, dataGanho: { gte: de, lt: ate } } });
   if (f === "projetos_executados_ano") {
-    const t = await db.transicaoFase.findMany({ where: { em: { gte: de, lt: ate }, paraFase: { marco: "FINALIZADO" }, projeto: { deletadoEm: null } }, distinct: ["projetoId"], select: { projetoId: true } });
-    return t.length;
+    // Conta cada projeto uma vez, no ano em que chegou em Finalizado pela 1ª vez, e só se ainda está lá.
+    const t = await db.transicaoFase.findMany({
+      where: { em: { lt: ate }, paraFase: { marco: "FINALIZADO" }, projeto: { deletadoEm: null, fase: { marco: "FINALIZADO" } } },
+      orderBy: { em: "asc" },
+      distinct: ["projetoId"],
+      select: { em: true },
+    });
+    return t.filter((x) => x.em >= de).length;
   }
-  // membros_executando: hoje (não tem "no ano"); membro ativo cuja conta está numa equipe vigente.
-  const ativos = await db.membro.findMany({ where: { status: { not: "INATIVO" } }, select: { usuarioId: true } });
+  // membros_executando: foto em `agora` (ou no fim do ano, se já passou); membro ATIVO com conta numa equipe vigente.
+  const em = new Date(Math.min(agora.getTime(), ate.getTime() - 1));
+  if (em < de) return 0;
+  agora = em;
+  const ativos = await db.membro.findMany({ where: { status: "ATIVO", usuarioId: { not: null }, usuario: { ativo: true } }, select: { usuarioId: true } });
   if (ativos.length === 0) return 0;
-  const contas = ativos.map((m) => m.usuarioId).filter((id): id is string => !!id);
+  const contas = ativos.map((m) => m.usuarioId!);
   const executando = await db.projetoMembro.findMany({
     where: { usuarioId: { in: contas }, inicio: { lte: agora }, OR: [{ fim: null }, { fim: { gte: agora } }], projeto: { deletadoEm: null } },
     distinct: ["usuarioId"],
@@ -105,7 +114,7 @@ export async function carregarMetasMej(ano: number, agora = new Date()): Promise
 
 // ---------------------------------------------------------------- escrita
 
-const numero = z.number().finite().min(0).max(1e12).nullable();
+const numero = z.number().finite().min(0).max(999_999_999_999.99).nullable();
 const metaSchema = z.object({
   ano: z.number().int().min(2000).max(2100),
   nome: z.string().trim().min(1, "Dê um nome à meta.").max(80),
@@ -126,7 +135,8 @@ export async function salvarMetaMej(ator: Ator, id: string | null, bruto: unknow
   if (!p.success) return { ok: false, erro: p.error.issues[0]?.message ?? "Dados inválidos." };
   const { ano, ...d } = p.data;
   // Medida pelo CRM: o valor manual não vale; não guardar para não confundir depois.
-  const dados = { ...d, atualManual: d.fonte ? null : d.atualManual };
+  // e o formato é o da fonte (o editor já faz isso; aqui vale para qualquer chamada).
+  const dados = { ...d, formato: d.fonte ? FONTES_MEJ[d.fonte as FonteMej].formato : d.formato, atualManual: d.fonte ? null : d.atualManual };
   if (id) {
     const r = await db.metaMej.updateMany({ where: { id, ano }, data: dados });
     return r.count ? { ok: true, id } : { ok: false, erro: "Meta não encontrada." };
@@ -154,5 +164,5 @@ export async function criarMetasPadrao(ator: Ator, ano: unknown): Promise<Result
     if (await tx.metaMej.count({ where: { ano: a.data } })) return { ok: true as const };
     await tx.metaMej.createMany({ data: METAS_PADRAO.map((m, i) => ({ ano: a.data, ...m, ordem: i })) });
     return { ok: true as const };
-  });
+  }, { isolationLevel: "Serializable" }); // dois cliques ao mesmo tempo não duplicam as metas
 }

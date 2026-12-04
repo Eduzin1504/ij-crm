@@ -32,7 +32,7 @@ export default async function MetasMejPage({ searchParams }: { searchParams: Pro
   const q = await searchParams;
   const hoje = diaEmFuso(new Date());
   const anoAtual = Number(hoje.slice(0, 4));
-  const ano = /^\d{4}$/.test(q.ano ?? "") ? Number(q.ano) : anoAtual;
+  const ano = /^\d{4}$/.test(q.ano ?? "") ? Math.min(2100, Math.max(2000, Number(q.ano))) : anoAtual;
   const dados = await comTratamento("pagina.metasmej", async () => ({ metas: await carregarMetasMej(ano), acesso: await acessoAdmFin(usuario) }));
   if (ehInesperado(dados)) return <ErroCarregamento codigo={dados.ref} />;
   const { metas, acesso } = dados;
@@ -129,7 +129,7 @@ function Ano({ ano, hoje, metas }: { ano: number; hoje: string; metas: LinhaMeta
 function Meta({ m }: { m: LinhaMeta }) {
   const s = SITUACAO[m.situacao];
   const fracao = m.alvo ? m.atual / m.alvo : null;
-  const falta = m.alvo !== null ? m.alvo - m.atual : null;
+  const falta = m.alvo ? m.alvo - m.atual : null;
   return (
     <article className={cn("flex min-w-0 items-center gap-4 rounded-xl border bg-surface p-4 sm:gap-5 sm:p-5", m.situacao === "batida" ? "border-success/40" : "border-border")}>
       <Alvo fracao={fracao} esperado={m.alvo ? (m.esperado ?? 0) / m.alvo : null} situacao={m.situacao} tamanho={112} />
@@ -146,8 +146,8 @@ function Meta({ m }: { m: LinhaMeta }) {
           {s.texto}
         </p>
         <p className="mt-0.5 truncate text-xs text-fg-faint">
-          {falta !== null && falta > 0 ? `faltam ${fmtMeta(falta, m.formato)}` : m.alvo !== null ? "alvo alcançado" : "o Adm Fin define o alvo"}
-          {m.esperado !== null && m.situacao !== "batida" ? ` · hoje: ${fmtMeta(m.esperado, m.formato)}` : null}
+          {falta !== null && falta > 0 ? `faltam ${fmtMeta(falta, m.formato)}` : m.alvo ? "alvo alcançado" : "o Adm Fin define o alvo"}
+          {m.alvo && m.esperado !== null && m.situacao !== "batida" ? ` · hoje: ${fmtMeta(m.esperado, m.formato)}` : null}
         </p>
         <p className="mt-2 truncate font-mono text-[10.5px] uppercase tracking-eyebrow text-fg-faint" title={m.fonte ? FONTES_MEJ[m.fonte].rotulo : undefined}>
           {m.fonte ? "medido pelo CRM" : "atualizado pelo Adm Fin"}
